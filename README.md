@@ -44,7 +44,9 @@ The Vite dev server proxies `/api` to the Django backend.
 ## Status
 - Auth (allauth + JWT) — done, merged in PR #1
 - Core models (Profile, Exercise, PersonalRecord, Workout, WorkoutExercise, Program, PaymentPlan) — done, merged in PR #1
-- API endpoints — in progress (`feature/api-endpoints`)
+- API endpoints — done, merged in PR #2
+- Supabase PostgreSQL integration — done, merged in PR #3
+- Homepage + auth pages (React + Tailwind, Light/Dark/System theme) — in progress (`agFrontend`)
 - Remaining models (ProgramDay, assignments, logs, org, payment) — to do
 
 ## Open decisions
