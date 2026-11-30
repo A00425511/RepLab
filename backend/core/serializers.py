@@ -14,7 +14,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 class ExerciseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Exercise
-        fields = ['id', 'name', 'muscle_group', 'description', 'created_by']
+        fields = ['id', 'name', 'muscle_group', 'description', 'laterality', 'contraction_type', 'created_by']
         read_only_fields = ['created_by']
 
 

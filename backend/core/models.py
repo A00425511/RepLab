@@ -12,9 +12,20 @@ class Profile(models.Model):
     bio = models.TextField(blank=True)
 
 class Exercise(models.Model):
+    LATERALITY_CHOICES = [
+        ('unilateral', 'Unilateral'),
+        ('bilateral', 'Bilateral'),
+    ]
+    CONTRACTION_CHOICES = [
+        ('isometric', 'Isometric'),
+        ('concentric', 'Concentric'),
+        ('eccentric', 'Eccentric'),
+    ]
     name = models.CharField(max_length=100)
     muscle_group = models.CharField(max_length=50)
     description = models.TextField(blank=True)
+    laterality = models.CharField(max_length=20, choices=LATERALITY_CHOICES, default='bilateral')
+    contraction_type = models.CharField(max_length=20, choices=CONTRACTION_CHOICES, default='concentric')
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     
 class PersonalRecord(models.Model):
