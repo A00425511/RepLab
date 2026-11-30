@@ -1,9 +1,32 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { initTheme } from './theme';
+
+// Route guards (PR #4)
+import ProtectedRoute from './routes/ProtectedRoute.jsx';
+import RoleRoute from './routes/RoleRoute.jsx';
+import DashboardRedirect from './routes/DashboardRedirect.jsx';
+
+// Adrien's pages — kept and adapted to useAuth() (PR #4's AuthContext).
+// These replace Mo's pages/auth/Login.jsx, pages/auth/Register.jsx and
+// pages/Home.jsx, which are deleted in the follow-up after PR #4 merges.
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
+import ExerciseLibrary from './pages/ExerciseLibrary';
+
+// Role-specific dashboards (PR #4)
+import AthleteDashboard from './pages/dashboards/AthleteDashboard.jsx';
+import CoachDashboard from './pages/dashboards/CoachDashboard.jsx';
+import AdminDashboard from './pages/dashboards/AdminDashboard.jsx';
+
+// Shared layout (PR #4)
+import DashboardLayout from './layouts/DashboardLayout.jsx';
+
+// General pages (PR #4)
+import Profile from './pages/Profile.jsx';
+import Unauthorized from './pages/Unauthorized.jsx';
+import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
   // Apply the saved theme (light / dark / system) on load.
@@ -14,9 +37,52 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
+        <Route path="/unauthorized" element={<Unauthorized />} />
+
+        {/* Authentication required */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<DashboardRedirect />} />
+
+          {/* Exercise library — behind login, outside the dashboard
+              layout (it has its own Nav). */}
+          <Route path="/exercises" element={<ExerciseLibrary />} />
+
+          {/* Shared authenticated layout */}
+          <Route element={<DashboardLayout />}>
+            <Route path="/profile" element={<Profile />} />
+
+            {/* Athlete-only routes */}
+            <Route element={<RoleRoute allowedRoles={['athlete']} />}>
+              <Route
+                path="/athlete/dashboard"
+                element={<AthleteDashboard />}
+              />
+            </Route>
+
+            {/* Coach-only routes */}
+            <Route element={<RoleRoute allowedRoles={['coach']} />}>
+              <Route
+                path="/coach/dashboard"
+                element={<CoachDashboard />}
+              />
+            </Route>
+
+            {/* Admin-only routes */}
+            <Route element={<RoleRoute allowedRoles={['admin']} />}>
+              <Route
+                path="/admin/dashboard"
+                element={<AdminDashboard />}
+              />
+            </Route>
+          </Route>
+        </Route>
+
+        {/* Fallback route */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
   );
