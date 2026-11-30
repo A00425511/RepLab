@@ -1,15 +1,21 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import Nav from '../components/Nav';
 
+// Adapted for PR #4 (Mo's auth): registration goes through the shared
+// AuthContext, which fetches the CSRF token and posts to
+// /api/auth/registration/ with it. No token is saved to localStorage —
+// auth rides on the cookie dj-rest-auth sets, and the context keeps the
+// session + role in sync for ProtectedRoute.
+// Requires PR #4 merged (src/context, src/hooks/useAuth, src/services).
 export default function SignupPage() {
-  const navigate = useNavigate();
+  const { register, isAuthenticated, isLoading, busy } = useAuth();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password1, setPassword1] = useState('');
   const [password2, setPassword2] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -18,31 +24,40 @@ export default function SignupPage() {
       setError('Passwords do not match.');
       return;
     }
-    setBusy(true);
     try {
-      const res = await fetch('/api/auth/registration/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, email, password1, password2 }),
+      await register({
+        username: username.trim(),
+        email,
+        password1,
+        password2,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        const firstFieldError = Object.values(data || {}).flat()[0];
-        setError(
-          typeof firstFieldError === 'string'
-            ? firstFieldError
-            : 'Sign up failed — check the form and try again.'
-        );
-        return;
-      }
-      if (data.access) localStorage.setItem('replab-access', data.access);
-      if (data.refresh) localStorage.setItem('replab-refresh', data.refresh);
-      navigate('/');
-    } catch {
-      setError('Could not reach the server. Is Django running?');
-    } finally {
-      setBusy(false);
+    } catch (err) {
+      const firstFieldError = err.data
+        ? Object.values(err.data).flat()[0]
+        : null;
+      setError(
+        typeof firstFieldError === 'string'
+          ? firstFieldError
+          : err.message || 'Sign up failed — check the form and try again.'
+      );
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-neutral-950">
+        <Nav />
+        <main className="mx-auto max-w-md px-4 py-16">
+          <p role="status" className="text-neutral-600 dark:text-neutral-300">
+            Checking your session…
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   const inputCls =
@@ -66,6 +81,7 @@ export default function SignupPage() {
               onChange={(e) => setUsername(e.target.value)}
               className={inputCls}
               autoComplete="username"
+              disabled={busy}
             />
           </div>
           <div>
@@ -80,6 +96,7 @@ export default function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               className={inputCls}
               autoComplete="email"
+              disabled={busy}
             />
           </div>
           <div>
@@ -94,6 +111,7 @@ export default function SignupPage() {
               onChange={(e) => setPassword1(e.target.value)}
               className={inputCls}
               autoComplete="new-password"
+              disabled={busy}
             />
           </div>
           <div>
@@ -108,6 +126,7 @@ export default function SignupPage() {
               onChange={(e) => setPassword2(e.target.value)}
               className={inputCls}
               autoComplete="new-password"
+              disabled={busy}
             />
           </div>
           {error && (

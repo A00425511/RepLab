@@ -1,6 +1,5 @@
 import Nav from '../components/Nav';
 import Hero from '../components/Hero';
-import Carousel from '../components/Carousel';
 import About from '../components/About';
 import Footer from '../components/Footer';
 
@@ -10,7 +9,6 @@ export default function HomePage() {
       <Nav />
       <main>
         <Hero />
-        <Carousel />
         <About />
       </main>
       <Footer />

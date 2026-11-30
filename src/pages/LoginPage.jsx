@@ -1,40 +1,49 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import Nav from '../components/Nav';
 
+// Adapted for PR #4 (Mo's auth): login goes through the shared AuthContext,
+// which fetches the CSRF token and posts to /api/auth/login/ with it.
+// No token is saved to localStorage — auth rides on the cookie dj-rest-auth
+// sets, and the context keeps the session + role in sync for ProtectedRoute.
+// Requires PR #4 merged (src/context, src/hooks/useAuth, src/services).
 export default function LoginPage() {
-  const navigate = useNavigate();
+  const { login, isAuthenticated, isLoading, busy } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    setBusy(true);
     try {
-      const res = await fetch('/api/auth/login/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(
-          data?.non_field_errors?.[0] ||
-            'Login failed — check your username and password.'
-        );
-        return;
-      }
-      if (data.access) localStorage.setItem('replab-access', data.access);
-      if (data.refresh) localStorage.setItem('replab-refresh', data.refresh);
-      navigate('/');
-    } catch {
-      setError('Could not reach the server. Is Django running?');
-    } finally {
-      setBusy(false);
+      await login({ username: username.trim(), password });
+    } catch (err) {
+      const message = err.data?.non_field_errors;
+      setError(
+        Array.isArray(message)
+          ? message.join(' ')
+          : err.message || 'Login failed — check your username and password.'
+      );
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-neutral-950">
+        <Nav />
+        <main className="mx-auto max-w-md px-4 py-16">
+          <p role="status" className="text-neutral-600 dark:text-neutral-300">
+            Checking your session…
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   const inputCls =
@@ -58,6 +67,7 @@ export default function LoginPage() {
               onChange={(e) => setUsername(e.target.value)}
               className={inputCls}
               autoComplete="username"
+              disabled={busy}
             />
           </div>
           <div>
@@ -72,6 +82,7 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               className={inputCls}
               autoComplete="current-password"
+              disabled={busy}
             />
           </div>
           {error && (

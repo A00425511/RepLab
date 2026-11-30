@@ -1,209 +1,114 @@
-# RepLab — Strength & Conditioning Platform
+# RepLab homepage — JSX conversion
 
-MCDA 5510 final project — a platform for coaches to deliver curated workout programs to athletes, who log their training and track personal records.
+Converted from the `replab-homepage` mockup. Tailwind v4, React + Vite.
+Branch: `agFrontend`. This is the homepage (S1-T09) plus the auth pages (S1-T07).
 
-## Team
-- Adrien Grant (A00425511)
-- Johnson Egbichi
-- Mohammad Alalouh (A00454272)
+## Requires PR #4 merged first
 
-## Tech stack
-- **Frontend:** React + Vite
-- **Backend:** Django + Django REST Framework, managed with `uv`
-- **Auth:** django-allauth + dj-rest-auth, JWT via SimpleJWT
-- **Database:** Supabase PostgreSQL, with SQLite support for local development.
-- **Deployment:** Azure — Static Web Apps (frontend), App Service (backend), Azure Pipelines
+The auth pages (`LoginPage`, `SignupPage`) call `useAuth()` from Mo's PR #4
+(S1-T08 role-based routing) — that PR provides `src/context/AuthContext.js`,
+`src/context/AuthProvider.jsx`, `src/hooks/useAuth.js`, and `src/services/`
+(`api.js`, `authService.js`). Merge PR #4 before dropping these pages in, or
+the `useAuth` import will fail. `main.jsx` (from PR #4) wraps the app in
+`AuthProvider`, which is what makes the hook work.
 
-## Scope
-- Coaches create exercises, workouts, and programs, and assign them to athletes/groups.
-- Athletes view today's workout, log sets/reps/weight, and track PRs.
-- Checkout with full card validation (demo/internal authorization only — no real payment processing, no real charges).
+Auth now rides on the cookie dj-rest-auth sets — no token is saved to
+localStorage. The CSRF fetch + header is handled inside Mo's `authService`,
+so the pages just call `login()` / `register()` and the context keeps the
+session + role in sync for `ProtectedRoute`. After login/signup the pages
+redirect to `/dashboard`, which is Mo's role redirect (athlete/coach/admin).
 
-## Run locally
+This replaces Mo's `Login.jsx`, `Register.jsx`, and `Home.jsx` — those are
+superseded by these pages and by `HomePage.jsx`. The route stays `/signup`
+(not Mo's `/register`).
 
-### Backend
-```cmd
+## Files — mirror this layout under `src/`
+
+```
+src/
+  App.jsx                  <- MERGED version: Mo's protected routes + Adrien's
+                              HomePage/LoginPage/SignupPage + /exercises.
+                              Use this AFTER PR #4 merges.
+  theme.js                 <- light / dark / system helpers (localStorage + .dark on <html>)
+  components/
+    Nav.jsx
+    Hero.jsx               <- two-column: text left, carousel right
+    Carousel.jsx           <- 5 captioned photos (mockup style), auto-advance 5s, arrows + dots
+    About.jsx
+    Footer.jsx
+    ThemeToggle.jsx        <- cycles Light -> Dark -> System
+  pages/
+    HomePage.jsx
+    LoginPage.jsx          <- useAuth().login(), redirects to /dashboard
+    SignupPage.jsx         <- useAuth().register(), redirects to /dashboard
+    ExerciseLibrary.jsx    <- from exercise-library-jsx.zip — copy it here too
+```
+
+`src/index.css` is NOT included here — you already committed it (Tailwind import +
+`@custom-variant dark`). `src/main.jsx` needs no change beyond PR #4's
+`AuthProvider` wrapper.
+
+## Drop-in steps (cmd, from the repo root)
+
+```
+cd C:\Users\Dunks\Desktop\5510_Proj
+git checkout main
+git pull origin main        <- PR #4 merged (AuthProvider, useAuth, services, routes)
+git checkout agFrontend
+git merge main              <- expect conflicts in package.json + App.jsx
+```
+
+Resolve the merge:
+- **package.json** — keep BOTH: Tailwind (`tailwindcss`, `@tailwindcss/vite`)
+  AND `react-router-dom ^7.18.7`. Then `npm install`.
+- **App.jsx** — take the merged `App.jsx` from this folder (it already has
+  Mo's routes + your pages + `/exercises`).
+- **Delete Mo's superseded pages** (your pages replace them):
+  `src\pages\auth\Login.jsx`, `src\pages\auth\Register.jsx`, `src\pages\Home.jsx`
+- Copy the files above into `src/` (same folder layout), including
+  `ExerciseLibrary.jsx` from `exercise-library-jsx.zip`.
+- Then add 5 photos to `public\images\` named `training-1.jpg` … `training-5.jpg`
+  (or rename them and update the `src` values in `components/Carousel.jsx`).
+
+Backend — the two new Exercise fields (`laterality`, `contraction_type`):
+see `exercise-library-jsx/README.md` for the model + serializer diff, then
+`uv run python manage.py makemigrations` + `uv run python manage.py migrate`.
+
+## Run it
+
+```
 cd backend
-uv run python manage.py migrate
 uv run python manage.py runserver
 ```
-API runs at http://127.0.0.1:8000 — health check at `/api/health/`, auth at `/api/auth/`.
 
-### Frontend
-```cmd
-npm install
-npm run dev
+In a second cmd window:
+
 ```
-The Vite dev server proxies `/api` to the Django backend.
-
-## Project structure
-- `backend/` — Django project (`config/` settings + URLs, `core/` app with models, serializers, API views)
-- `src/` — React frontend
-- `public/` — static assets
-
-## Status
-- Auth (allauth + JWT) — done, merged in PR #1
-- Core models (Profile, Exercise, PersonalRecord, Workout, WorkoutExercise, Program, PaymentPlan) — done, merged in PR #1
-- API endpoints — done, merged in PR #2
-- Supabase PostgreSQL integration — done, merged in PR #3
-- Homepage + auth pages (React + Tailwind, Light/Dark/System theme) — in progress (`agFrontend`)
-- Remaining models (ProgramDay, assignments, logs, org, payment) — to do
-
-## Open decisions
-- Hosting: Azure is the plan of record (per the final-project doc); the instructor's answer was non-committal on Render/Vercel
-
-
-## Database Configuration
-
-RepLab supports two database configurations:
-
-- SQLite for local development.
-- Supabase PostgreSQL for cloud development and deployment.
-
-Django ORM and Django migrations are used to manage the database schema.
-Django remains responsible for authentication, authorization, and REST APIs.
-Supabase Auth and the Supabase Data API are not used.
-
-### Prerequisites
-
-- Python 3.14
-- uv package manager
-- Node.js and npm
-- Access to the team's Supabase project for cloud development
-
-### Install Backend Dependencies
-
-From the project root:
-
-```bash
-cd backend
-uv sync --locked
-```
-
-### Option 1: Local SQLite Database
-
-SQLite is the default database and requires no additional credentials.
-
-```bash
-uv run --no-env-file python manage.py migrate
-uv run --no-env-file python manage.py runserver
-```
-
-### Option 2: Supabase PostgreSQL
-
-1. Copy `.env.example` to `.env` inside the backend directory.
-2. Set `DJANGO_DB=postgresql`.
-3. Obtain the Session pooler connection parameters from Supabase.
-4. Populate the following environment variables:
-
-```env
-DJANGO_DB=postgresql
-DB_NAME=postgres
-DB_USER=postgres.YOUR_PROJECT_REFERENCE
-DB_PASSWORD=YOUR_DATABASE_PASSWORD
-DB_HOST=YOUR_SUPABASE_POOLER_HOST
-DB_PORT=5432
-DB_SSLMODE=require
-```
-
-5. Validate the Django configuration:
-
-```bash
-uv run --env-file .env python manage.py check
-```
-
-6. Apply the database migrations to the approved development database:
-
-```bash
-uv run --env-file .env python manage.py migrate
-```
-
-7. Start the Django backend:
-
-```bash
-uv run --env-file .env python manage.py runserver
-```
-
-### Frontend Setup
-
-Open a separate terminal at the project root:
-
-```bash
-npm ci
+cd C:\Users\Dunks\Desktop\5510_Proj
 npm run dev
 ```
 
-### Application URLs
+Open the Vite URL. Check: light mode white + dark purple, toggle to dark
+(black + purple), carousel sits to the right of the hero text and
+auto-advances every 5s with arrows/dots,
+sign up a test user then log in — should land on the dashboard.
 
-- React frontend: http://localhost:5173/
-- Django backend: http://127.0.0.1:8000/
-- Django Admin: http://127.0.0.1:8000/admin/
-- REST API: http://127.0.0.1:8000/api/
-- Health check: http://127.0.0.1:8000/api/health/
+## App.jsx merge — DONE
 
-### Verify Database Connectivity
+`App.jsx` in this folder is the merged version: Mo's protected routes
+(`/dashboard`, `/profile`, `/athlete/dashboard`, `/coach/dashboard`,
+`/admin/dashboard`, `/unauthorized`, `*`) + your `HomePage` as `/`,
+`LoginPage` at `/login`, `SignupPage` at `/signup`, and `/exercises`
+(ExerciseLibrary, behind login, outside the dashboard layout since it has
+its own Nav). Mo's `Login.jsx` / `Register.jsx` / `Home.jsx` are superseded —
+delete them in the follow-up after PR #4 merges.
 
-From the backend directory:
+## Notes / differences from the mockup
 
-```bash
-uv run --env-file .env python manage.py shell -c "from django.db import connection; print(connection.vendor); connection.ensure_connection(); print('Connection successful')"
-```
-
-Expected output:
-
-```text
-postgresql
-Connection successful
-```
-
-### Database Security
-
-- Never commit the private `.env` file.
-- Never hardcode database credentials in source code.
-- Use `.env.example` as the shared configuration template.
-- Keep the Supabase Data API disabled.
-- Use encrypted PostgreSQL connections.
-- Manage database schema changes through Django migrations.
-- Do not manually modify database tables through Supabase.
-- Obtain shared database credentials through a secure channel.
-
-Production deployment requires additional security hardening,
-certificate verification, and secure environment configuration.
-
-### Integration Testing
-
-The following checks were completed during the Supabase integration:
-
-- PostgreSQL database connectivity.
-- SQL query execution.
-- All 40 existing Django migrations applied.
-- All 25 expected database tables verified.
-- All seven core application models verified.
-- Database record creation and retrieval.
-- Foreign key relationship verification.
-- Transaction rollback.
-- Django Admin CRUD operations.
-- All seven existing REST API endpoints.
-- Unauthenticated API access rejection.
-- SQLite backward compatibility.
-- React and Django proxy integration.
-- Frontend production build.
-
-
-### Database Smoke Test
-
-To verify Supabase connectivity, database read/write operations,
-relationships, and transaction rollback, run the following command
-from the backend directory:
-
-```bash
-uv run --env-file .env python manage.py shell -c "exec(open('scripts/smoke_supabase.py', encoding='utf-8').read())"
-```
-
-Expected result: ALL DATABASE TESTS PASSED.
-
-The script rolls back temporary test records after execution.
-Run this script only against an approved development database.
-
-This is a manually executed integration smoke test, not part of
-the automated Django unit test suite.
+- Login/signup are **pages** (`/login`, `/signup` via react-router-dom), not
+  modals — that's what the homepage plan and the sprint tasks call for.
+- The theme toggle is a button in the nav (sun / moon / monitor + label),
+  cycling Light -> Dark -> System. System follows your OS setting.
+- The hero/About words are close to the mockup — tweak the copy if you want
+  different wording.
+- Exercise library is NOT here — it stays behind login, super basic, later.
