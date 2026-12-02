@@ -37,7 +37,7 @@ class WorkoutSerializer(serializers.ModelSerializer):
 class WorkoutExerciseSerializer(serializers.ModelSerializer):
     class Meta:
         model = WorkoutExercise
-        fields = ['id', 'workout', 'exercise', 'sets', 'reps', 'order']
+        fields = ['id', 'workout', 'exercise', 'sets', 'reps', 'order', 'target_weight', 'rest_seconds', 'notes']
 
 
 class ProgramSerializer(serializers.ModelSerializer):
@@ -84,13 +84,23 @@ class ProgramAssignmentSerializer(serializers.ModelSerializer):
 class WorkoutLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = WorkoutLog
-        fields = ['id', 'user', 'workout', 'date', 'completed', 'notes']
-        read_only_fields = ['user', 'date']
+        fields = ['id', 'user', 'workout', 'date', 'completed', 'notes', 'started_at', 'completed_at']
+        read_only_fields = ['user', 'date', 'started_at', 'completed_at']
 
 class LogSetSerializer(serializers.ModelSerializer):
     class Meta:
         model = LogSet
         fields = ['id', 'workout_log', 'workout_exercise', 'set_number', 'reps', 'weight', 'completed']
+
+    def validate(self, attrs):
+        log = attrs.get('workout_log') or getattr(self.instance, 'workout_log', None)
+        we = attrs.get('workout_exercise') or getattr(self.instance, 'workout_exercise', None)
+        request = self.context.get('request')
+        if request is not None and log is not None and log.user_id != request.user.id:
+            raise serializers.ValidationError({'workout_log': 'You can only log sets on your own workout logs.'})
+        if log is not None and we is not None and we.workout_id != log.workout_id:
+            raise serializers.ValidationError({'workout_exercise': 'Exercise does not belong to this workout.'})
+        return attrs
 
 class PaymentMethodSerializer(serializers.ModelSerializer):
     class Meta:

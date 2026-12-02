@@ -4,22 +4,27 @@ import { useAuth } from '../../hooks/useAuth.js'
 const coachFeatures = [
   {
     title: 'My Athletes',
+    to: '/coach/athletes',
     description: 'View and manage your assigned athletes.',
   },
   {
     title: 'Workout Builder',
+    to: '/coach/programs',
     description: 'Create and manage workout routines.',
   },
   {
     title: 'Program Management',
+    to: '/coach/programs',
     description: 'Create and assign training programs.',
   },
   {
     title: 'Workout Scheduling',
+    to: '/schedule',
     description: 'Schedule training sessions for athletes.',
   },
   {
     title: 'Athlete Performance',
+    to: '/coach/athletes',
     description: 'Monitor athlete progress and personal records.',
   },
   {
@@ -48,7 +53,11 @@ export default function CoachDashboard() {
           >
             <h3>{feature.title}</h3>
             <p>{feature.description}</p>
-            <small>Coming soon</small>
+            {feature.to ? (
+              <Link to={feature.to}>Open</Link>
+            ) : (
+              <small>Coming soon</small>
+            )}
           </article>
         ))}
 

@@ -46,6 +46,9 @@ class WorkoutExercise(models.Model):
     sets = models.IntegerField()
     reps = models.IntegerField()
     order = models.IntegerField(default=0)
+    target_weight = models.FloatField(null=True, blank=True)
+    rest_seconds = models.IntegerField(null=True, blank=True)
+    notes = models.TextField(blank=True)
 
 class Program(models.Model):
     name = models.CharField(max_length=100)
@@ -121,6 +124,8 @@ class WorkoutLog(models.Model):
     date = models.DateField(auto_now_add=True)
     completed = models.BooleanField(default=False)
     notes = models.TextField(blank=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
 
 class LogSet(models.Model):
     workout_log = models.ForeignKey(WorkoutLog, on_delete=models.CASCADE, related_name='sets')

@@ -1,5 +1,6 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+from . import coach_athlete_views as cav
 from .views import (
     ExerciseViewSet, PaymentPlanViewSet, PersonalRecordViewSet,
     ProfileViewSet, ProgramViewSet, WorkoutExerciseViewSet, WorkoutViewSet,
@@ -25,6 +26,20 @@ router.register(r'log-sets', LogSetViewSet)
 router.register(r'payment-methods', PaymentMethodViewSet)
 router.register(r'payments', PaymentViewSet)
 
+# Aggregate endpoints. Declared before the router so literal paths such as
+# programs/full/ and program-assignments/assign-group/ win over <pk> routes.
 urlpatterns = [
+    path('today/', cav.TodayView.as_view()),
+    path('today/start/', cav.StartWorkoutView.as_view()),
+    path('today/finish/<int:pk>/', cav.FinishWorkoutView.as_view()),
+    path('history/', cav.HistoryView.as_view()),
+    path('schedule/', cav.ScheduleView.as_view()),
+    path('coach/context/', cav.CoachContextView.as_view()),
+    path('coach/assignments/', cav.CoachAssignmentListView.as_view()),
+    path('athletes/', cav.AthleteListView.as_view()),
+    path('athletes/<int:pk>/', cav.AthleteDetailView.as_view()),
+    path('programs/full/', cav.ProgramFullListView.as_view()),
+    path('programs/<int:pk>/full/', cav.ProgramFullDetailView.as_view()),
+    path('program-assignments/assign-group/', cav.AssignGroupView.as_view()),
     path('', include(router.urls)),
 ]

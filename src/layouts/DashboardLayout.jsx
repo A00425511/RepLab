@@ -43,6 +43,24 @@ export default function DashboardLayout() {
             Dashboard
           </NavLink>
 
+          {role === 'athlete' && (
+            <>
+              <NavLink to="/athlete/today">Today</NavLink>
+              <NavLink to="/athlete/history">History</NavLink>
+            </>
+          )}
+
+          {role === 'coach' && (
+            <>
+              <NavLink to="/coach/athletes">Athletes</NavLink>
+              <NavLink to="/coach/programs">Programs</NavLink>
+            </>
+          )}
+
+          {(role === 'athlete' || role === 'coach') && (
+            <NavLink to="/schedule">Schedule</NavLink>
+          )}
+
           <NavLink to="/profile">
             My Profile
           </NavLink>

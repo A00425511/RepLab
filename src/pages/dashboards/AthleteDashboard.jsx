@@ -4,18 +4,22 @@ import { useAuth } from '../../hooks/useAuth.js'
 const athleteFeatures = [
   {
     title: 'My Programs',
+    to: '/athlete/today',
     description: 'View your assigned workout programs.',
   },
   {
     title: 'Workout Schedule',
+    to: '/schedule',
     description: 'View your upcoming training sessions.',
   },
   {
     title: 'Performance Tracking',
+    to: '/athlete/history',
     description: 'Track your fitness progress.',
   },
   {
     title: 'Personal Records',
+    to: '/athlete/history',
     description: 'View and manage your personal records.',
   },
   {
@@ -44,7 +48,11 @@ export default function AthleteDashboard() {
           >
             <h3>{feature.title}</h3>
             <p>{feature.description}</p>
-            <small>Coming soon</small>
+            {feature.to ? (
+              <Link to={feature.to}>Open</Link>
+            ) : (
+              <small>Coming soon</small>
+            )}
           </article>
         ))}
 
