@@ -2,28 +2,29 @@ import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { initTheme } from './theme';
 
-// Route guards (PR #4)
+// Route guards 
 import ProtectedRoute from './routes/ProtectedRoute.jsx';
 import RoleRoute from './routes/RoleRoute.jsx';
 import DashboardRedirect from './routes/DashboardRedirect.jsx';
 
-// Adrien's pages — kept and adapted to useAuth() (PR #4's AuthContext).
+// Adrien's pages — kept and adapted to useAuth() 
 // These replace Mo's pages/auth/Login.jsx, pages/auth/Register.jsx and
 // pages/Home.jsx, which are deleted in the follow-up after PR #4 merges.
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import ExerciseLibrary from './pages/ExerciseLibrary';
+import CheckoutPage from './pages/CheckoutPage';
 
-// Role-specific dashboards (PR #4)
+// Role-specific dashboards 
 import AthleteDashboard from './pages/dashboards/AthleteDashboard.jsx';
 import CoachDashboard from './pages/dashboards/CoachDashboard.jsx';
 import AdminDashboard from './pages/dashboards/AdminDashboard.jsx';
 
-// Shared layout (PR #4)
+// Shared layout 
 import DashboardLayout from './layouts/DashboardLayout.jsx';
 
-// General pages (PR #4)
+// General pages 
 import Profile from './pages/Profile.jsx';
 import Unauthorized from './pages/Unauthorized.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -50,6 +51,10 @@ export default function App() {
           {/* Exercise library — behind login, outside the dashboard
               layout (it has its own Nav). */}
           <Route path="/exercises" element={<ExerciseLibrary />} />
+
+          {/* Checkout page — behind login, outside the dashboard layout 
+          (it has its own Nav). */}
+          <Route path="/checkout" element={<CheckoutPage />} />
 
           {/* Shared authenticated layout */}
           <Route element={<DashboardLayout />}>
