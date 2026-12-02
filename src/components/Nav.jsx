@@ -13,12 +13,12 @@ export default function Nav() {
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <a
-            href="#about"
+          <Link
+            to="/#about"
             className="hidden rounded px-2 py-1.5 text-sm font-medium text-neutral-700 hover:text-purple-900 sm:inline dark:text-neutral-300 dark:hover:text-purple-300"
           >
             About
-          </a>
+          </Link>
           <ThemeToggle />
           <Link
             to="/login"
