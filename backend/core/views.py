@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import viewsets, mixins
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -16,7 +17,11 @@ from .serializers import (
     ProgramSerializer, WorkoutExerciseSerializer, WorkoutLogSerializer,
     WorkoutSerializer,
 )
-
+from .permissions import (
+    AthleteGroupAccess, IsAdminOrReadOnly, IsCoachOrReadOnly,
+    IsOwner, MembershipAccess, OrganizationAccess, ProgramAssignmentAccess,
+    profile_role,
+)
 
 class ProfileViewSet(
     mixins.ListModelMixin,
@@ -48,7 +53,7 @@ class ProfileViewSet(
 class ExerciseViewSet(viewsets.ModelViewSet):
     queryset = Exercise.objects.all()
     serializer_class = ExerciseSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsCoachOrReadOnly]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -56,7 +61,7 @@ class ExerciseViewSet(viewsets.ModelViewSet):
 
 class PersonalRecordViewSet(viewsets.ModelViewSet):
     serializer_class = PersonalRecordSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
 
     def get_queryset(self):
         # athletes only ever see their own PRs
@@ -69,7 +74,7 @@ class PersonalRecordViewSet(viewsets.ModelViewSet):
 class WorkoutViewSet(viewsets.ModelViewSet):
     queryset = Workout.objects.all()
     serializer_class = WorkoutSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsCoachOrReadOnly]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -78,13 +83,13 @@ class WorkoutViewSet(viewsets.ModelViewSet):
 class WorkoutExerciseViewSet(viewsets.ModelViewSet):
     queryset = WorkoutExercise.objects.all()
     serializer_class = WorkoutExerciseSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsCoachOrReadOnly]
 
 
 class ProgramViewSet(viewsets.ModelViewSet):
     queryset = Program.objects.all()
     serializer_class = ProgramSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsCoachOrReadOnly]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -93,67 +98,103 @@ class ProgramViewSet(viewsets.ModelViewSet):
 class PaymentPlanViewSet(viewsets.ModelViewSet):
     queryset = PaymentPlan.objects.all()
     serializer_class = PaymentPlanSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminOrReadOnly]
 
 class OrganizationViewSet(viewsets.ModelViewSet):
     queryset = Organization.objects.all()
     serializer_class = OrganizationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, OrganizationAccess]
+
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
 class MembershipViewSet(viewsets.ModelViewSet):
     queryset = Membership.objects.all()
     serializer_class = MembershipSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, MembershipAccess]
+
+    def get_queryset(self):
+        user = self.request.user
+        return Membership.objects.filter(
+            Q(user=user)
+            | Q(organization__owner=user)
+            | Q(organization__memberships__user=user,
+                organization__memberships__role_in_org='coach',
+                organization__memberships__status='active')
+        ).distinct()
 
 class AthleteGroupViewSet(viewsets.ModelViewSet):
     queryset = AthleteGroup.objects.all()
     serializer_class = AthleteGroupSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, AthleteGroupAccess]
+
     def perform_create(self, serializer):
         serializer.save(coach=self.request.user)
+
+    def get_queryset(self):
+        user = self.request.user
+        return AthleteGroup.objects.filter(
+            Q(organization__owner=user)
+            | Q(organization__memberships__user=user,
+                organization__memberships__status='active')
+        ).distinct()
 
 class ProgramDayViewSet(viewsets.ModelViewSet):
     queryset = ProgramDay.objects.all()
     serializer_class = ProgramDaySerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsCoachOrReadOnly]
 
 class ProgramAssignmentViewSet(viewsets.ModelViewSet):
     queryset = ProgramAssignment.objects.all()
     serializer_class = ProgramAssignmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, ProgramAssignmentAccess]
+
     def perform_create(self, serializer):
         serializer.save(assigned_by=self.request.user)
+
+    def get_queryset(self):
+        user = self.request.user
+        if profile_role(user) == 'coach':
+            return ProgramAssignment.objects.all()
+        return ProgramAssignment.objects.filter(athlete=user)        
 
 class WorkoutLogViewSet(viewsets.ModelViewSet):
     queryset = WorkoutLog.objects.all()
     serializer_class = WorkoutLogSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
+
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
     def get_queryset(self):
         return WorkoutLog.objects.filter(user=self.request.user)
 
 class LogSetViewSet(viewsets.ModelViewSet):
     queryset = LogSet.objects.all()
     serializer_class = LogSetSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
+
+    def get_queryset(self):
+        return LogSet.objects.filter(workout_log__user=self.request.user)
 
 class PaymentMethodViewSet(viewsets.ModelViewSet):
     queryset = PaymentMethod.objects.all()
     serializer_class = PaymentMethodSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
+
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
     def get_queryset(self):
         return PaymentMethod.objects.filter(user=self.request.user)
 
 class PaymentViewSet(viewsets.ModelViewSet):
     queryset = Payment.objects.all()
     serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
+
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
     def get_queryset(self):
         return Payment.objects.filter(user=self.request.user)
