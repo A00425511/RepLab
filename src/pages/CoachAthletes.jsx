@@ -6,10 +6,10 @@ import {
   getAthlete, getAthletes, getCoachContext, getGroups, updateGroup,
 } from '../services/trainingService.js'
 import {
-  Badge, Card, ConfirmDialog, EmptyState, ErrorAlert, Modal, Spinner, SuccessAlert,
+  Badge, Card, ConfirmDialog, EmptyState, ErrorAlert, Modal, PageHeader, Spinner, SuccessAlert,
 } from '../components/ui/index.jsx'
 import {
-  fmtDate, h1Cls, inputCls, labelCls, linkBtn, pageCls, primaryBtn, secondaryBtn,
+  fmtDate, inputCls, labelCls, linkBtn, pageCls, primaryBtn, secondaryBtn,
 } from '../components/ui/styles.js'
 
 async function loadAll() {
@@ -19,9 +19,9 @@ async function loadAll() {
 
 function Stat({ label, value }) {
   return (
-    <Card>
-      <p className="text-sm text-neutral-600 dark:text-neutral-300">{label}</p>
-      <p className="mt-1 text-3xl font-bold text-purple-900 dark:text-white">{value}</p>
+    <Card className="border-l-4 !border-l-purple-700 dark:!border-l-purple-400">
+      <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">{label}</p>
+      <p className="mt-1 text-3xl font-extrabold tracking-tight text-purple-900 dark:text-white">{value}</p>
     </Card>
   )
 }
@@ -208,14 +208,11 @@ export default function CoachAthletes() {
 
   return (
     <main className={pageCls}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={h1Cls}>Athletes &amp; Groups</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/coach/programs" className={secondaryBtn}>Programs</Link>
-          <Link to="/schedule" className={secondaryBtn}>Schedule</Link>
-          {data?.orgs.length > 0 && <button type="button" className={primaryBtn} onClick={() => setModal({ type: 'addAthlete' })}>Add athlete</button>}
-        </div>
-      </div>
+      <PageHeader title="Athletes & Groups" subtitle="See who you coach, organise them into groups and keep track of recent activity.">
+        <Link to="/coach/programs" className={secondaryBtn}>Programs</Link>
+        <Link to="/schedule" className={secondaryBtn}>Schedule</Link>
+        {data?.orgs.length > 0 && <button type="button" className={primaryBtn} onClick={() => setModal({ type: 'addAthlete' })}>Add athlete</button>}
+      </PageHeader>
 
       {loading && !data && <Spinner label="Loading your athletes..." />}
       <ErrorAlert onRetry={reload}>{error}</ErrorAlert>

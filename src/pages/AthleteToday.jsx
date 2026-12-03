@@ -5,10 +5,10 @@ import {
   finishWorkout, getToday, saveLogSet, startWorkout, errorMessage,
 } from '../services/trainingService.js'
 import {
-  Badge, Card, EmptyState, ErrorAlert, ProgressBar, Spinner, SuccessAlert,
+  Badge, Card, EmptyState, PageHeader, ErrorAlert, ProgressBar, Spinner, SuccessAlert,
 } from '../components/ui/index.jsx'
 import {
-  h1Cls, inputCls, pageCls, primaryBtn, secondaryBtn, fmtDate,
+  inputCls, pageCls, primaryBtn, secondaryBtn, fmtDate,
 } from '../components/ui/styles.js'
 
 const keyOf = (weId, n) => `${weId}:${n}`
@@ -201,13 +201,10 @@ export default function AthleteToday() {
 
   return (
     <main className={pageCls}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={h1Cls}>Today</h1>
-        <div className="flex gap-2">
-          <Link to="/schedule" className={secondaryBtn}>Schedule</Link>
-          <Link to="/athlete/history" className={secondaryBtn}>History &amp; PRs</Link>
-        </div>
-      </div>
+      <PageHeader title="Today" subtitle="Log each set as you go, then finish your workout.">
+        <Link to="/schedule" className={secondaryBtn}>Schedule</Link>
+        <Link to="/athlete/history" className={secondaryBtn}>History &amp; PRs</Link>
+      </PageHeader>
 
       {loading && <Spinner label="Loading today's workout..." />}
       <ErrorAlert onRetry={reload}>{error}</ErrorAlert>

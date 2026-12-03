@@ -6,9 +6,9 @@ import {
   assignToAthlete, assignToGroup, errorMessage, getAthletes, getGroups,
   getPrograms, getSchedule,
 } from '../services/trainingService.js'
-import { Badge, Card, EmptyState, ErrorAlert, Modal, Spinner } from '../components/ui/index.jsx'
+import { Badge, Card, EmptyState, ErrorAlert, Modal, PageHeader, Spinner } from '../components/ui/index.jsx'
 import {
-  fmtDate, h1Cls, inputCls, iso, labelCls, pageCls, primaryBtn, secondaryBtn,
+  fmtDate, inputCls, iso, labelCls, pageCls, primaryBtn, secondaryBtn,
 } from '../components/ui/styles.js'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -120,14 +120,13 @@ export default function Schedule() {
 
   return (
     <main className={pageCls}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={h1Cls}>Schedule</h1>
+      <PageHeader title="Schedule" subtitle={isCoach ? "See what's coming up for your athletes and groups." : 'Your upcoming and past training sessions.'}>
         <div className="flex gap-2" role="group" aria-label="Calendar view">
           {['month', 'week'].map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
                     className={view === v ? primaryBtn : secondaryBtn}>{v === 'month' ? 'Month' : 'Week'}</button>))}
         </div>
-      </div>
+      </PageHeader>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" className={secondaryBtn} aria-label="Previous" onClick={() => step(-1)}>‹</button>

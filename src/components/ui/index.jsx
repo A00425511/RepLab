@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { cardCls, dangerBtn, secondaryBtn } from './styles.js'
+import { cardCls, dangerBtn, h1Cls, secondaryBtn } from './styles.js'
 
 export function Card({ className = '', children, ...rest }) {
   return <div className={`${cardCls} ${className}`} {...rest}>{children}</div>
@@ -17,6 +17,19 @@ export function Badge({ tone = 'neutral', children }) {
     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${badgeTones[tone]}`}>
       {children}
     </span>
+  )
+}
+
+// Page title block: heading, one-line description, and action buttons.
+export function PageHeader({ title, subtitle, children }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className={h1Cls}>{title}</h1>
+        {subtitle && <p className="mt-1 max-w-xl text-neutral-600 dark:text-neutral-300">{subtitle}</p>}
+      </div>
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+    </div>
   )
 }
 

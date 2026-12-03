@@ -11,10 +11,10 @@ export const dangerBtn =
   'rounded bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50'
 export const linkBtn =
   'text-sm font-medium text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-200'
-export const pageCls = 'mx-auto max-w-6xl px-4 py-8'
-export const h1Cls = 'text-3xl font-bold text-purple-900 dark:text-white'
+export const pageCls = 'mx-auto max-w-6xl px-4 py-8 sm:py-10'
+export const h1Cls = 'text-3xl font-extrabold tracking-tight text-purple-900 sm:text-4xl dark:text-white'
 export const cardCls =
-  'rounded-xl border border-neutral-200 p-5 dark:border-neutral-800'
+  'rounded-xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900/40 dark:shadow-none'
 
 export function iso(d) {
   const y = d.getFullYear()

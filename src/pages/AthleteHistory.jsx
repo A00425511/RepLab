@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApi } from '../hooks/useApi.js'
 import { getHistory } from '../services/trainingService.js'
-import { Badge, Card, EmptyState, ErrorAlert, Spinner } from '../components/ui/index.jsx'
+import { Badge, Card, EmptyState, ErrorAlert, PageHeader, Spinner } from '../components/ui/index.jsx'
 import {
-  fmtDate, h1Cls, inputCls, labelCls, linkBtn, pageCls, primaryBtn, secondaryBtn,
+  fmtDate, inputCls, labelCls, linkBtn, pageCls, primaryBtn, secondaryBtn,
 } from '../components/ui/styles.js'
 
 // Max weight per day for one exercise, drawn as a simple SVG line.
@@ -66,10 +66,9 @@ export default function AthleteHistory() {
 
   return (
     <main className={pageCls}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={h1Cls}>History &amp; Personal Records</h1>
+      <PageHeader title="History & PRs" subtitle="Review past workouts, track your personal records and watch your lifts progress.">
         <Link to="/athlete/today" className={secondaryBtn}>Today</Link>
-      </div>
+      </PageHeader>
 
       {loading && !data && <Spinner label="Loading your history..." />}
       <ErrorAlert onRetry={reload}>{error}</ErrorAlert>

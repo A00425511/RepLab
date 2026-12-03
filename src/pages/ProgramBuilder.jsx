@@ -7,10 +7,10 @@ import {
   updateAssignment,
 } from '../services/trainingService.js'
 import {
-  Badge, Card, ConfirmDialog, EmptyState, ErrorAlert, Spinner, SuccessAlert,
+  Badge, Card, ConfirmDialog, EmptyState, ErrorAlert, PageHeader, Spinner, SuccessAlert,
 } from '../components/ui/index.jsx'
 import {
-  fmtDate, h1Cls, inputCls, iso, labelCls, linkBtn, pageCls, primaryBtn, secondaryBtn,
+  fmtDate, inputCls, iso, labelCls, linkBtn, pageCls, primaryBtn, secondaryBtn,
 } from '../components/ui/styles.js'
 
 const load = async () => {
@@ -313,13 +313,10 @@ export default function ProgramBuilder() {
 
   return (
     <main className={pageCls}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className={h1Cls}>Program Builder</h1>
-        <div className="flex gap-2">
-          <Link to="/coach/athletes" className={secondaryBtn}>Athletes</Link>
-          <button type="button" className={primaryBtn} onClick={() => open(blankProgram())}>New program</button>
-        </div>
-      </div>
+      <PageHeader title="Program Builder" subtitle="Build programs from workout days and exercises, then assign them to athletes or groups.">
+        <Link to="/coach/athletes" className={secondaryBtn}>Athletes</Link>
+        <button type="button" className={primaryBtn} onClick={() => open(blankProgram())}>New program</button>
+      </PageHeader>
 
       {loading && !data && <Spinner label="Loading programs..." />}
       <ErrorAlert onRetry={reload}>{error}</ErrorAlert>
