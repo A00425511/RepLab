@@ -32,30 +32,34 @@ export default function AdminDashboard() {
   const { user, role } = useAuth()
 
   return (
-    <main className="dashboard-page">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
 
-      <header className="dashboard-header">
-        <h1>Admin Dashboard</h1>
-        <h2>Welcome, {user?.username}!</h2>
-        <p>Role: {role}</p>
+      <header>
+        <h1 className="text-3xl font-extrabold tracking-tight text-purple-900 sm:text-4xl dark:text-white">Admin Dashboard</h1>
+        <p className="mt-1 max-w-xl text-neutral-600 dark:text-neutral-300">
+          Welcome, {user?.username}! Oversee users, coaches, programs and platform activity.
+        </p>
+        <p className="mt-3">
+          <span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-medium capitalize text-purple-900 dark:bg-purple-950 dark:text-purple-300">{role}</span>
+        </p>
       </header>
 
-      <section className="dashboard-grid">
+      <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {adminFeatures.map(feature => (
           <article
             key={feature.title}
-            className="dashboard-card"
+            className="flex flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-purple-700 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900/40 dark:shadow-none dark:hover:border-purple-400"
           >
-            <h3>{feature.title}</h3>
-            <p>{feature.description}</p>
-            <small>Coming soon</small>
+            <h3 className="font-semibold text-purple-900 dark:text-purple-300">{feature.title}</h3>
+            <p className="mt-1 flex-1 text-sm text-neutral-600 dark:text-neutral-300">{feature.description}</p>
+            <span className="mt-4 w-fit rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">Coming soon</span>
           </article>
         ))}
 
-        <article className="dashboard-card">
-          <h3>My Profile</h3>
-          <p>View your account information.</p>
-          <Link to="/profile">View Profile</Link>
+        <article className="flex flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-purple-700 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900/40 dark:shadow-none dark:hover:border-purple-400">
+          <h3 className="font-semibold text-purple-900 dark:text-purple-300">My Profile</h3>
+          <p className="mt-1 flex-1 text-sm text-neutral-600 dark:text-neutral-300">View your account information.</p>
+          <Link to="/profile" className="mt-4 text-sm font-semibold text-purple-700 hover:underline dark:text-purple-400">View Profile →</Link>
         </article>
       </section>
 
