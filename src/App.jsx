@@ -24,6 +24,13 @@ import AdminDashboard from './pages/dashboards/AdminDashboard.jsx';
 // Shared layout 
 import DashboardLayout from './layouts/DashboardLayout.jsx';
 
+// Training pages
+import AthleteToday from './pages/AthleteToday.jsx';
+import AthleteHistory from './pages/AthleteHistory.jsx';
+import CoachAthletes from './pages/CoachAthletes.jsx';
+import ProgramBuilder from './pages/ProgramBuilder.jsx';
+import Schedule from './pages/Schedule.jsx';
+
 // General pages 
 import Profile from './pages/Profile.jsx';
 import Unauthorized from './pages/Unauthorized.jsx';
@@ -66,6 +73,8 @@ export default function App() {
                 path="/athlete/dashboard"
                 element={<AthleteDashboard />}
               />
+              <Route path="/athlete/today" element={<AthleteToday />} />
+              <Route path="/athlete/history" element={<AthleteHistory />} />
             </Route>
 
             {/* Coach-only routes */}
@@ -74,6 +83,13 @@ export default function App() {
                 path="/coach/dashboard"
                 element={<CoachDashboard />}
               />
+              <Route path="/coach/athletes" element={<CoachAthletes />} />
+              <Route path="/coach/programs" element={<ProgramBuilder />} />
+            </Route>
+
+            {/* Shared by athletes and coaches */}
+            <Route element={<RoleRoute allowedRoles={['athlete', 'coach']} />}>
+              <Route path="/schedule" element={<Schedule />} />
             </Route>
 
             {/* Admin-only routes */}
