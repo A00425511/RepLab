@@ -18,10 +18,15 @@ from .serializers import (
     WorkoutSerializer,
 )
 from .permissions import (
-    AthleteGroupAccess, IsAdminOrReadOnly, IsCoachOrReadOnly,
+    AthleteGroupAccess, ExerciseWriteAccess, IsAdminOrReadOnly, IsAthlete, IsCoachOrReadOnly,
     IsOwner, MembershipAccess, OrganizationAccess, ProgramAssignmentAccess,
     profile_role,
 )
+
+from .training_access import (
+    coach_assignments, coach_groups, visible_programs, visible_workouts,
+)
+
 
 class ProfileViewSet(
     mixins.ListModelMixin,
@@ -53,7 +58,7 @@ class ProfileViewSet(
 class ExerciseViewSet(viewsets.ModelViewSet):
     queryset = Exercise.objects.all()
     serializer_class = ExerciseSerializer
-    permission_classes = [IsCoachOrReadOnly]
+    permission_classes = [ExerciseWriteAccess]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -61,7 +66,7 @@ class ExerciseViewSet(viewsets.ModelViewSet):
 
 class PersonalRecordViewSet(viewsets.ModelViewSet):
     serializer_class = PersonalRecordSerializer
-    permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsAthlete, IsOwner]
 
     def get_queryset(self):
         # athletes only ever see their own PRs
@@ -79,11 +84,17 @@ class WorkoutViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
+    def get_queryset(self):
+        return visible_workouts(self.request.user)
+
 
 class WorkoutExerciseViewSet(viewsets.ModelViewSet):
     queryset = WorkoutExercise.objects.all()
     serializer_class = WorkoutExerciseSerializer
     permission_classes = [IsCoachOrReadOnly]
+
+    def get_queryset(self):
+        return WorkoutExercise.objects.filter(workout__in=visible_workouts(self.request.user))
 
 
 class ProgramViewSet(viewsets.ModelViewSet):
@@ -93,6 +104,9 @@ class ProgramViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+    def get_queryset(self):
+        return visible_programs(self.request.user)
 
 
 class PaymentPlanViewSet(viewsets.ModelViewSet):
@@ -132,17 +146,15 @@ class AthleteGroupViewSet(viewsets.ModelViewSet):
         serializer.save(coach=self.request.user)
 
     def get_queryset(self):
-        user = self.request.user
-        return AthleteGroup.objects.filter(
-            Q(organization__owner=user)
-            | Q(organization__memberships__user=user,
-                organization__memberships__status='active')
-        ).distinct()
+        return coach_groups(self.request.user)
 
 class ProgramDayViewSet(viewsets.ModelViewSet):
     queryset = ProgramDay.objects.all()
     serializer_class = ProgramDaySerializer
     permission_classes = [IsCoachOrReadOnly]
+
+    def get_queryset(self):
+        return ProgramDay.objects.filter(program__in=visible_programs(self.request.user), workout__in=visible_workouts(self.request.user))
 
 class ProgramAssignmentViewSet(viewsets.ModelViewSet):
     queryset = ProgramAssignment.objects.all()
@@ -154,14 +166,18 @@ class ProgramAssignmentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if profile_role(user) == 'coach':
-            return ProgramAssignment.objects.all()
-        return ProgramAssignment.objects.filter(athlete=user)        
+        role = profile_role(user)
+        if role == 'coach':
+            return coach_assignments(user)
+        if role == 'athlete':
+            return ProgramAssignment.objects.filter(athlete=user)
+        return ProgramAssignment.objects.none()
+
 
 class WorkoutLogViewSet(viewsets.ModelViewSet):
     queryset = WorkoutLog.objects.all()
     serializer_class = WorkoutLogSerializer
-    permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsAthlete, IsOwner]
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
@@ -172,7 +188,7 @@ class WorkoutLogViewSet(viewsets.ModelViewSet):
 class LogSetViewSet(viewsets.ModelViewSet):
     queryset = LogSet.objects.all()
     serializer_class = LogSetSerializer
-    permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsAthlete, IsOwner]
 
     def get_queryset(self):
         return LogSet.objects.filter(workout_log__user=self.request.user)
