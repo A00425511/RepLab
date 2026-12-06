@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiRequest } from '../services/api';
+import { buildCheckoutPayload, submitCheckout } from '../services/checkoutService.js';
 import {
   cardTypeLabel,
   detectCardType,
@@ -53,7 +54,7 @@ function CardBrandLogo({ type }) {
 
 // Checkout — validation + demo authorization only. No real money moves.
 // The full card number + CVV are validated in the browser and never leave it.
-// Only last_four + card_type + expiry + cardholder go to /api/payment-methods/.
+// Only safe card metadata goes to /api/checkout/. Use fictional card values.
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY_FORM);
@@ -62,7 +63,11 @@ export default function CheckoutPage() {
   const [plansError, setPlansError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [done, setDone] = useState(null); // { planName, amount, lastFour, cardType }
+  const [done, setDone] = useState(null);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const inFlight = useRef(false);
+  // Keep request IDs for safe payloads during this page session, never PAN/CVV.
+  const requestIds = useRef(new Map());
 
   const cardType = detectCardType(form.cardNumber);
   const selectedPlan = plans.find((p) => String(p.id) === String(form.planId));
@@ -76,7 +81,8 @@ export default function CheckoutPage() {
       })
       .catch(() => {
         if (!cancelled) setPlansError('Could not load plans. Try reloading the page.');
-      });
+      })
+      .finally(() => { if (!cancelled) setPlansLoading(false); });
     return () => { cancelled = true; };
   }, []);
 
@@ -87,7 +93,9 @@ export default function CheckoutPage() {
 
   // Auto-format expiry as MM/YYYY while typing.
   function onExpiryChange(value) {
-    const digits = value.replace(/\D/g, '').slice(0, 6);
+    if (!/^[0-9/]*$/.test(value)) { setField('expiry', value); return; }
+    if (value.includes('/')) { setField('expiry', value); return; }
+    const digits = value;
     let out = digits;
     if (digits.length > 2) out = digits.slice(0, 2) + '/' + digits.slice(2);
     setField('expiry', out);
@@ -95,49 +103,42 @@ export default function CheckoutPage() {
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (inFlight.current) return;
     setSubmitError('');
     const errs = validateCheckoutForm(form);
+    if (!selectedPlan) errs.planId = 'Choose an available plan.';
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    if (!selectedPlan) return;
 
+    inFlight.current = true;
     setSubmitting(true);
     try {
-      const digits = form.cardNumber.replace(/\D/g, '');
-      const [expMonth, expYear] = form.expiry.split('/');
-
-      // 1. Save the payment method (last four only — never the full number).
-      const method = await apiRequest('/api/payment-methods/', {
-        method: 'POST',
-        body: JSON.stringify({
-          card_type: cardType,
-          last_four: digits.slice(-4),
-          expiry_month: parseInt(expMonth, 10),
-          expiry_year: parseInt(expYear, 10),
-          cardholder_name: form.cardholderName.trim(),
-        }),
-      });
-
-      // 2. Record the payment (demo authorization — no real charge).
-      await apiRequest('/api/payments/', {
-        method: 'POST',
-        body: JSON.stringify({
-          payment_method: method.id,
-          payment_plan: selectedPlan.id,
-          amount: String(selectedPlan.price),
-          status: 'completed',
-        }),
-      });
-
-      setDone({
-        planName: selectedPlan.name,
-        amount: selectedPlan.price,
-        lastFour: digits.slice(-4),
-        cardType,
-      });
-    } catch (err) {
-      setSubmitError(err?.message || 'Checkout failed. Check the form and try again.');
+      // A retry of the same safe payload reuses its request ID. A different
+      // payload is a new purchase. This map lives only for this page session.
+      const fingerprint = JSON.stringify(buildCheckoutPayload(form, null));
+      if (!requestIds.current.has(fingerprint)) {
+        requestIds.current.set(fingerprint, crypto.randomUUID());
+      }
+      const result = await submitCheckout(form, requestIds.current.get(fingerprint));
+      if (result?.demo !== true || result.status !== 'completed' || !result.payment_id ||
+          typeof result.plan_name !== 'string' || typeof result.amount !== 'string' ||
+          !['visa', 'mastercard', 'amex'].includes(result.card_type) ||
+          !/^[0-9]{4}$/.test(result.last_four)) {
+        throw new Error('Checkout confirmation was incomplete. Retry the same details.');
+      }
+      setDone(result);
+      setForm(EMPTY_FORM);
+      setErrors({});
+      requestIds.current.clear();
+    } catch (error) {
+      // Avoid displaying arbitrary server content or sensitive request data.
+      const status = error?.status;
+      if (status === 401 || status === 403) setSubmitError('Session or security token expired. Sign in again if needed.');
+      else if (status === 400) setSubmitError('Checkout details or selected plan were rejected. Verify the form and try again.');
+      else if (status === 409) setSubmitError('This request conflicts with an earlier checkout. Check your payment history before starting another purchase.');
+      else setSubmitError('Checkout could not be confirmed. Retry the same details before changing the form.');
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
@@ -150,10 +151,11 @@ export default function CheckoutPage() {
           Demo authorization only — no real payment was processed.
         </p>
         <div className="mt-4 rounded border p-4">
-          <p><strong>Plan:</strong> {done.planName}</p>
+          <p><strong>Payment ID:</strong> {done.payment_id}</p>
+          <p><strong>Plan:</strong> {done.plan_name}</p>
           <p><strong>Amount:</strong> ${done.amount}</p>
-          <p><strong>Card:</strong> {cardTypeLabel(done.cardType)} •••• {done.lastFour}</p>
-          <p><strong>Status:</strong> completed</p>
+          <p><strong>Card:</strong> {cardTypeLabel(done.card_type)} •••• {done.last_four}</p>
+          <p><strong>Status:</strong> {done.status}</p>
         </div>
         <button
           type="button"
@@ -178,14 +180,14 @@ export default function CheckoutPage() {
       </button>
       <h1 className="text-2xl font-bold">Checkout</h1>
       <p className="mt-1 text-sm text-gray-600">
-        Demo checkout — validation is real, but no money moves.
+        Demo checkout only — use fictional card information. No real money moves.
       </p>
 
       <form onSubmit={onSubmit} noValidate className="mt-6 space-y-5">
         <div>
           <label className={label} htmlFor="planId">Plan</label>
           <select
-            id="planId" value={form.planId}
+            id="planId" value={form.planId} disabled={submitting || plansLoading || !!plansError}
             onChange={(e) => setField('planId', e.target.value)}
             className={input}
           >
@@ -197,13 +199,15 @@ export default function CheckoutPage() {
             ))}
           </select>
           {errors.planId && <p className={err}>{errors.planId}</p>}
-          {plansError && <p className={err}>{plansError}</p>}
+          {plansLoading && <p role="status">Loading plans…</p>}
+          {plansError && <p role="alert" className={err}>{plansError}</p>}
+          {!plansLoading && !plansError && !plans.length && <p role="status">No plans available.</p>}
           {selectedPlan && (
             <p className="text-sm text-gray-600">Total due today: ${selectedPlan.price}</p>
           )}
         </div>
 
-        <fieldset className="space-y-3">
+        <fieldset disabled={submitting} className="space-y-3">
           <legend className="font-semibold">Contact</legend>
           <div>
             <label className={label} htmlFor="fullName">Full name</label>
@@ -222,7 +226,7 @@ export default function CheckoutPage() {
           </div>
         </fieldset>
 
-        <fieldset className="space-y-3">
+        <fieldset disabled={submitting} className="space-y-3">
           <legend className="font-semibold">Billing address</legend>
           <div>
             <label className={label} htmlFor="address">Street address</label>
@@ -258,7 +262,7 @@ export default function CheckoutPage() {
           </div>
         </fieldset>
 
-        <fieldset className="space-y-3">
+        <fieldset disabled={submitting} className="space-y-3">
           <legend className="font-semibold">Payment</legend>
           <div>
             <label className={label} htmlFor="cardholderName">Cardholder name</label>
@@ -269,7 +273,7 @@ export default function CheckoutPage() {
           <label className={label} htmlFor="cardNumber">Card number</label>
           <div className="relative">
             <input
-              id="cardNumber" inputMode="numeric" value={form.cardNumber}
+              id="cardNumber" autoComplete="off" inputMode="numeric" value={form.cardNumber}
               onChange={(e) => setField('cardNumber', e.target.value)}
               className="w-full rounded border py-2 pl-3 pr-14" placeholder="4242 4242 4242 4242"
             />
@@ -290,17 +294,17 @@ export default function CheckoutPage() {
             </div>
             <div>
               <label className={label} htmlFor="cvv">CVV</label>
-              <input id="cvv" inputMode="numeric" value={form.cvv} onChange={(e) => setField('cvv', e.target.value)} className={input} placeholder={cardType === 'amex' ? '1234' : '123'} />
+              <input id="cvv" type="password" autoComplete="off" inputMode="numeric" value={form.cvv} onChange={(e) => setField('cvv', e.target.value)} className={input} placeholder={cardType === 'amex' ? '1234' : '123'} />
               {errors.cvv && <p className={err}>{errors.cvv}</p>}
               <p className="text-xs text-gray-500">Validated only — never sent or stored.</p>
             </div>
           </div>
         </fieldset>
 
-        {submitError && <p className={err}>{submitError}</p>}
+        {submitError && <p role="alert" className={err}>{submitError}</p>}
 
         <button
-          type="submit" disabled={submitting}
+          type="submit" disabled={submitting || plansLoading || !selectedPlan || !!plansError}
           className="w-full rounded bg-black px-4 py-2 font-semibold text-white disabled:opacity-50"
         >
           {submitting ? 'Processing…' : selectedPlan ? `Pay $${selectedPlan.price} (demo)` : 'Pay (demo)'}

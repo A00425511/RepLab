@@ -1,6 +1,7 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from . import coach_athlete_views as cav
+from .checkout_service import CheckoutView
 from .views import (
     ExerciseViewSet, PaymentPlanViewSet, PersonalRecordViewSet,
     ProfileViewSet, ProgramViewSet, WorkoutExerciseViewSet, WorkoutViewSet,
@@ -29,6 +30,7 @@ router.register(r'payments', PaymentViewSet)
 # Aggregate endpoints. Declared before the router so literal paths such as
 # programs/full/ and program-assignments/assign-group/ win over <pk> routes.
 urlpatterns = [
+    path('checkout/', CheckoutView.as_view()),
     path('today/', cav.TodayView.as_view()),
     path('today/start/', cav.StartWorkoutView.as_view()),
     path('today/finish/<int:pk>/', cav.FinishWorkoutView.as_view()),

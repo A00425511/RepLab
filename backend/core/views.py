@@ -188,13 +188,11 @@ class PaymentMethodViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return PaymentMethod.objects.filter(user=self.request.user)
 
-class PaymentViewSet(viewsets.ModelViewSet):
+class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
+    # Payment creation belongs exclusively to the dedicated checkout service.
     queryset = Payment.objects.all()
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated, IsOwner]
-
-    def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
 
     def get_queryset(self):
         return Payment.objects.filter(user=self.request.user)
