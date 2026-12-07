@@ -55,10 +55,6 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<DashboardRedirect />} />
 
-          {/* Exercise library — behind login, outside the dashboard
-              layout (it has its own Nav). */}
-          <Route path="/exercises" element={<ExerciseLibrary />} />
-
           {/* Checkout page — behind login, outside the dashboard layout 
           (it has its own Nav). */}
           <Route path="/checkout" element={<CheckoutPage />} />
@@ -66,6 +62,10 @@ export default function App() {
           {/* Shared authenticated layout */}
           <Route element={<DashboardLayout />}>
             <Route path="/profile" element={<Profile />} />
+
+            {/* Exercise library — behind login, outside the dashboard
+              layout (it has its own Nav). */}
+          <Route path="/exercises" element={<ExerciseLibrary />} />
 
             {/* Athlete-only routes */}
             <Route element={<RoleRoute allowedRoles={['athlete']} />}>
