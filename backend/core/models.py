@@ -56,9 +56,20 @@ class Program(models.Model):
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
 
 class PaymentPlan(models.Model):
+    BILLING_PERIOD_CHOICES = [
+        ('monthly', 'Monthly'),
+        ('yearly', 'Yearly'),
+    ]
     name = models.CharField(max_length=50)
     price = models.DecimalField(max_digits=6, decimal_places=2)
     duration_days = models.IntegerField()
+    billing_period = models.CharField(max_length=20, choices=BILLING_PERIOD_CHOICES, default='monthly')
+    name = models.CharField(max_length=50)
+    price = models.DecimalField(max_digits=6, decimal_places=2)
+    duration_days = models.IntegerField()
+    visible_to_organizations = models.ManyToManyField(
+        'Organization', blank=True, related_name='visible_plans'
+    )
 
 class Organization(models.Model):
     name = models.CharField(max_length=100)
@@ -66,6 +77,7 @@ class Organization(models.Model):
     subscription_plan = models.ForeignKey(PaymentPlan, on_delete=models.SET_NULL, null=True, blank=True, related_name='organizations')
     is_hidden_in_search = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    athlete_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
 
     def __str__(self):
         return self.name
@@ -154,10 +166,20 @@ class Payment(models.Model):
         ('completed', 'Completed'),
         ('failed', 'Failed'),
     ]
+    PAYMENT_TYPE_CHOICES = [
+        ('one_time', 'One-time'),
+        ('recurring', 'Recurring (monthly)'),
+    ]
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='payments')
     payment_method = models.ForeignKey(PaymentMethod, on_delete=models.SET_NULL, null=True, related_name='payments')
-    payment_plan = models.ForeignKey(PaymentPlan, on_delete=models.SET_NULL, null=True, related_name='payments')
+    payment_plan = models.ForeignKey(PaymentPlan, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments')
     amount = models.DecimalField(max_digits=8, decimal_places=2)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     payment_date = models.DateTimeField(auto_now_add=True)
+    # Athlete -> admin payments: who receives it, and for which org.
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='received_payments')
+    organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name='payments')
+    # 'recurring' records a pre-authorized monthly payment (demo only — no
+    # actual monthly charging happens anywhere in the app).
+    payment_type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES, default='one_time')
 

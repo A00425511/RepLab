@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
+import { apiRequest } from '../services/api'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 
 const dashboardRoutes = new Map([
@@ -26,6 +28,74 @@ export default function DashboardLayout() {
   const dashboardPath =
     dashboardRoutes.get(role) || '/dashboard'
 
+  // Subscribe vs Plan: for coaches/admins, the nav shows "Subscribe" until
+  // one of their orgs is subscribed, then the link moves to the END of the
+  // nav and renames to "Plan" (it points at /subscribe either way — that
+  // page shows the current plan and how to change it once subscribed).
+  // Athletes never see this link. If the check fails we default to
+  // "Subscribe" — the SubscriptionGate is the real enforcer, this is just
+  // the nav label.
+  //
+  // Org name next to the logo ("RepLab for Insight"): the org the user
+  // belongs to — owned org first, then one they coach in, then one they
+  // are a member of. No org → just "RepLab". Same fetch feeds both.
+  const [hasSubscribedOrg, setHasSubscribedOrg] = useState(false)
+  const [orgName, setOrgName] = useState('')
+
+  // Shared fetch for the nav + header: subscription status (Subscribe vs
+  // Plan) and the display org name ("RepLab for {org}"). Runs on mount and
+  // again whenever something updates the org (e.g. a rename on the Plan
+  // page dispatches 'replab-org-updated').
+  const refreshOrgInfo = async () => {
+    if (!user) return
+    try {
+      const [orgData, memberData] = await Promise.all([
+        apiRequest('/api/organizations/'),
+        apiRequest('/api/memberships/'),
+      ])
+      const orgList = Array.isArray(orgData) ? orgData : orgData.results || []
+      const memberList = Array.isArray(memberData) ? memberData : memberData.results || []
+      const myMemberships = memberList.filter(
+        (m) => m.user === user.pk && m.status === 'active'
+      )
+      const coachOrgIds = new Set(
+        myMemberships
+          .filter((m) => m.role_in_org === 'coach')
+          .map((m) => m.organization)
+      )
+      const subscribed = orgList.some(
+        (o) => (o.owner === user.pk || coachOrgIds.has(o.id)) && o.subscription_plan != null
+      )
+      setHasSubscribedOrg(subscribed)
+      // Display org: owned first, then coached, then any active membership.
+      const owned = orgList.filter((o) => o.owner === user.pk)
+      const coached = orgList.filter((o) => coachOrgIds.has(o.id))
+      const membered = orgList.filter((o) =>
+        myMemberships.some((m) => m.organization === o.id)
+      )
+      const displayOrg = owned[0] || coached[0] || membered[0] || null
+      setOrgName(displayOrg ? displayOrg.name : '')
+    } catch {
+      setHasSubscribedOrg(false)
+      setOrgName('')
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    const load = async () => {
+      if (cancelled) return
+      await refreshOrgInfo()
+    }
+    load()
+    window.addEventListener('replab-org-updated', refreshOrgInfo)
+    return () => {
+      cancelled = true
+      window.removeEventListener('replab-org-updated', refreshOrgInfo)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, role])
+
   async function handleLogout() {
     try {
       await logout()
@@ -40,12 +110,19 @@ export default function DashboardLayout() {
       <header className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
 
-          <Link
-            to="/"
-            className="text-2xl font-extrabold tracking-tight text-purple-900 dark:text-purple-400"
-          >
-            RepLab
-          </Link>
+          <div className="flex items-baseline gap-2">
+            <Link
+              to="/"
+              className="text-2xl font-extrabold tracking-tight text-purple-900 dark:text-purple-400"
+            >
+              RepLab
+            </Link>
+            {orgName && (
+              <span className="text-lg font-semibold text-neutral-500 dark:text-neutral-400">
+                for {orgName}
+              </span>
+            )}
+          </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="hidden text-sm text-neutral-600 sm:inline dark:text-neutral-300">
@@ -91,8 +168,27 @@ export default function DashboardLayout() {
               <NavLink to="/schedule" className={linkCls}>Schedule</NavLink>
             )}
 
-            <NavLink to="/exercises" className={linkCls}>Exercises</NavLink>
+            {/* Subscribe — coach/admin only, only while NOT subscribed.
+                Once an org is subscribed this link moves to the end of the
+                nav and renames to "Plan" (see below). */}
+            {(role === 'coach' || role === 'admin') && !hasSubscribedOrg && (
+              <NavLink to="/subscribe" className={linkCls}>Subscribe</NavLink>
+            )}
+
+            {/* Exercise library — coach/admin ONLY. Athletes never get it,
+                even in a subscribed org (the route is RoleRoute-gated too;
+                hiding the link keeps athletes from seeing a dead end). */}
+            {role !== 'athlete' && (
+              <NavLink to="/exercises" className={linkCls}>Exercises</NavLink>
+            )}
             <NavLink to="/profile" className={linkCls}>My Profile</NavLink>
+
+            {/* Plan — coach/admin only, only once subscribed. Same page as
+                Subscribe (/subscribe); it shows the current plan and how to
+                change it. Sits at the END of the nav. */}
+            {(role === 'coach' || role === 'admin') && hasSubscribedOrg && (
+              <NavLink to="/subscribe" className={linkCls}>Plan</NavLink>
+            )}
           </nav>
 
         </div>
