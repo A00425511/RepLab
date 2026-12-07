@@ -8,7 +8,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,7 +18,11 @@ from .models import (
     PersonalRecord, Program, ProgramAssignment, ProgramDay, Workout,
     WorkoutExercise, WorkoutLog,
 )
-from .permissions import IsCoach, profile_role
+from .permissions import IsAthlete, IsCoach, IsTrainingRole, profile_role
+from .training_access import (
+    active_athletes_in_orgs, coach_assignments, coach_athletes,
+    coach_groups, coach_orgs, sessions_for, visible_programs, workout_is_scheduled,
+)
 
 User = get_user_model()
 
@@ -28,33 +32,29 @@ User = get_user_model()
 # --------------------------------------------------------------------------
 
 def parse_date(value, default=None):
-    if not value:
+    """Omitted/blank optional dates keep the previous default behavior."""
+    if value is None or value == '':
         return default
     try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return default
+        return serializers.DateField().run_validation(value)
+    except serializers.ValidationError:
+        raise serializers.ValidationError({'date': 'Use a valid date in YYYY-MM-DD format.'})
 
 
-def coach_orgs(user):
-    return Organization.objects.filter(
-        Q(owner=user)
-        | Q(memberships__user=user, memberships__role_in_org='coach',
-            memberships__status='active')
-    ).distinct()
-
-
-def coach_groups(user):
-    return AthleteGroup.objects.filter(organization__in=coach_orgs(user))
-
-
-def coach_athletes(user):
-    """Athlete users in the coach's organizations (members or group members)."""
-    orgs = coach_orgs(user)
-    return User.objects.filter(
-        Q(memberships__organization__in=orgs, memberships__role_in_org='athlete')
-        | Q(athlete_groups__organization__in=orgs)
-    ).distinct().order_by('username')
+def parse_id(value, field, required=False):
+    if value is None or value == '':
+        if required:
+            raise serializers.ValidationError({field: 'This field is required.'})
+        return None
+    # Reject booleans and non-integers before constructing ORM queries.
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise serializers.ValidationError({field: 'Enter a positive integer ID.'})
+    if isinstance(value, str) and (not value.isascii() or not value.isdecimal() or len(value) > 19):
+        raise serializers.ValidationError({field: 'Enter a positive integer ID.'})
+    try:
+        return serializers.IntegerField(min_value=1, max_value=9223372036854775807).run_validation(value)
+    except serializers.ValidationError:
+        raise serializers.ValidationError({field: 'Enter a positive integer ID.'})
 
 
 def display_name(u):
@@ -104,19 +104,6 @@ def log_payload(log):
     }
 
 
-def sessions_for(assignment):
-    """Dated sessions of an assignment: start_date + (day_number - 1) days.
-
-    ProgramDay has no calendar date, so the schedule is derived from the
-    assignment start date and each day's day_number.
-    """
-    for pd in assignment.program.days.select_related('workout').order_by('day_number', 'order'):
-        d = assignment.start_date + timedelta(days=max(pd.day_number - 1, 0))
-        if assignment.end_date and d > assignment.end_date:
-            continue
-        yield d, pd
-
-
 def session_status(d, logs, today):
     log = logs.get(d)
     if log is not None and log.completed:
@@ -131,7 +118,7 @@ def session_status(d, logs, today):
 # --------------------------------------------------------------------------
 
 class TodayView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAthlete]
 
     def get(self, request):
         target = parse_date(request.query_params.get('date'), timezone.localdate())
@@ -158,17 +145,13 @@ class TodayView(APIView):
 
 class StartWorkoutView(APIView):
     """Get-or-create today's log for a workout assigned to the athlete."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAthlete]
 
     def post(self, request):
-        workout_id = request.data.get('workout')
+        workout_id = parse_id(request.data.get('workout'), 'workout', required=True)
         today = timezone.localdate()
-        assigned = ProgramAssignment.objects.filter(
-            athlete=request.user, start_date__lte=today,
-            program__days__workout_id=workout_id,
-        ).exists()
-        if not assigned:
-            return Response({'detail': 'This workout is not assigned to you.'}, status=403)
+        if not workout_is_scheduled(request.user, workout_id, today):
+            return Response({'detail': 'This workout is not scheduled for you today.'}, status=403)
         log = WorkoutLog.objects.filter(
             user=request.user, workout_id=workout_id, date=today
         ).first()
@@ -180,7 +163,7 @@ class StartWorkoutView(APIView):
 
 
 class FinishWorkoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAthlete]
 
     def post(self, request, pk):
         try:
@@ -197,12 +180,14 @@ class FinishWorkoutView(APIView):
 
 class HistoryView(APIView):
     """Athlete history (logs with sets) and personal records."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAthlete]
 
     def get(self, request):
         start = parse_date(request.query_params.get('start'))
         end = parse_date(request.query_params.get('end'))
-        exercise = request.query_params.get('exercise')
+        exercise = parse_id(request.query_params.get('exercise'), 'exercise')
+        if start and end and end < start:
+            return Response({'detail': 'End date cannot be before start date.'}, status=400)
 
         logs = WorkoutLog.objects.filter(user=request.user).select_related('workout')
         if start:
@@ -292,7 +277,7 @@ class AthleteListView(APIView):
                 group_map.setdefault(m.id, []).append({'id': g.id, 'name': g.name})
         out = []
         for u in athletes:
-            a = (ProgramAssignment.objects.filter(athlete=u, start_date__lte=today)
+            a = (coach_assignments(request.user).filter(athlete=u, start_date__lte=today)
                  .filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
                  .select_related('program').order_by('-start_date').first())
             last = (WorkoutLog.objects.filter(user=u, completed=True)
@@ -309,7 +294,7 @@ class AthleteListView(APIView):
             'stats': {
                 'total_athletes': len(out),
                 'total_groups': groups.count(),
-                'active_programs': ProgramAssignment.objects.filter(
+                'active_programs': coach_assignments(request.user).filter(
                     athlete__in=athletes, start_date__lte=today
                 ).filter(Q(end_date__isnull=True) | Q(end_date__gte=today))
                  .values('program').distinct().count(),
@@ -346,7 +331,7 @@ class AthleteDetailView(APIView):
             return Response({'detail': 'Not found.'}, status=404)
         logs = WorkoutLog.objects.filter(user=u).select_related('workout').order_by('-date', '-id')[:10]
         prs = PersonalRecord.objects.filter(user=u).select_related('exercise').order_by('-date', '-id')[:5]
-        assignments = ProgramAssignment.objects.filter(athlete=u).select_related('program').order_by('-start_date')
+        assignments = coach_assignments(request.user).filter(athlete=u).select_related('program').order_by('-start_date')
         return Response({
             **user_payload(u),
             'groups': [{'id': g.id, 'name': g.name} for g in coach_groups(request.user).filter(members=u)],
@@ -381,12 +366,7 @@ class ProgramFullListView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        qs = Program.objects.all().order_by('-id')
-        if profile_role(request.user) == 'coach':
-            qs = qs.filter(created_by=request.user)
-        else:
-            qs = qs.filter(assignments__athlete=request.user).distinct()
-        return Response([program_full(p) for p in qs])
+        return Response([program_full(p) for p in visible_programs(request.user).order_by('-id')])
 
     def post(self, request):
         if profile_role(request.user) != 'coach':
@@ -398,7 +378,7 @@ class ProgramFullDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        p = Program.objects.filter(pk=pk).first()
+        p = visible_programs(request.user).filter(pk=pk).first()
         if p is None:
             return Response({'detail': 'Not found.'}, status=404)
         return Response(program_full(p))
@@ -409,6 +389,8 @@ class ProgramFullDetailView(APIView):
             return Response({'detail': 'Not found.'}, status=404)
         if profile_role(request.user) != 'coach' or p.created_by_id != request.user.id:
             return Response({'detail': 'Only the coach who created this program can edit it.'}, status=403)
+        if p.days.exclude(workout__created_by=request.user).exists():
+            return Response({'detail': 'Program contains a workout owned by another coach.'}, status=403)
         return _save_program(request, p)
 
     def delete(self, request, pk):
@@ -524,9 +506,9 @@ class CoachAssignmentListView(APIView):
     permission_classes = [IsAuthenticated, IsCoach]
 
     def get(self, request):
-        qs = ProgramAssignment.objects.filter(
-            athlete__in=coach_athletes(request.user)
-        ).select_related('program', 'athlete').order_by('-start_date', '-id')
+        qs = coach_assignments(request.user).select_related(
+            'program', 'athlete'
+        ).order_by('-start_date', '-id')
         return Response([assignment_payload(a) for a in qs])
 
 
@@ -535,8 +517,10 @@ class AssignGroupView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        group = coach_groups(request.user).filter(pk=request.data.get('group')).first()
-        program = Program.objects.filter(pk=request.data.get('program')).first()
+        group_id = parse_id(request.data.get('group'), 'group', required=True)
+        program_id = parse_id(request.data.get('program'), 'program', required=True)
+        group = coach_groups(request.user).filter(pk=group_id).first()
+        program = Program.objects.filter(pk=program_id, created_by=request.user).first()
         start = parse_date(request.data.get('start_date'))
         end = parse_date(request.data.get('end_date'))
         errors = {}
@@ -550,14 +534,18 @@ class AssignGroupView(APIView):
             errors['end_date'] = 'End date cannot be before the start date.'
         if errors:
             return Response(errors, status=400)
+        members = group.members.all()
+        eligible = active_athletes_in_orgs([group.organization_id])
+        if members.exclude(pk__in=eligible).exists():
+            return Response({'group': 'All group members must be active athletes in this organization.'}, status=400)
         created = []
-        for member in group.members.all():
-            a, was_created = ProgramAssignment.objects.get_or_create(
+        for member in members:
+            if ProgramAssignment.objects.filter(program=program, athlete=member, start_date=start).exists():
+                continue
+            created.append(ProgramAssignment.objects.create(
                 program=program, athlete=member, start_date=start,
-                defaults={'assigned_by': request.user, 'end_date': end},
-            )
-            if was_created:
-                created.append(a)
+                assigned_by=request.user, end_date=end,
+            ))
         return Response({
             'created': len(created),
             'skipped': group.members.count() - len(created),
@@ -569,22 +557,27 @@ class AssignGroupView(APIView):
 # --------------------------------------------------------------------------
 
 class ScheduleView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsTrainingRole]
 
     def get(self, request):
         today = timezone.localdate()
         start = parse_date(request.query_params.get('start'), today.replace(day=1))
-        end = parse_date(request.query_params.get('end'), start + timedelta(days=41))
+        default_end = start + timedelta(days=min(41, (date.max - start).days))
+        end = parse_date(request.query_params.get('end'), default_end)
+        if end < start:
+            return Response({'detail': 'End date cannot be before start date.'}, status=400)
         if (end - start).days > 100:
             return Response({'detail': 'Date range too large.'}, status=400)
 
         if profile_role(request.user) == 'coach':
             athletes = coach_athletes(request.user)
-            athlete_id = request.query_params.get('athlete')
-            group_id = request.query_params.get('group')
+            athlete_id = parse_id(request.query_params.get('athlete'), 'athlete')
+            group_id = parse_id(request.query_params.get('group'), 'group')
             if athlete_id:
                 athletes = athletes.filter(pk=athlete_id)
             if group_id:
+                if not coach_groups(request.user).filter(pk=group_id).exists():
+                    return Response({'detail': 'Group not found.'}, status=404)
                 athletes = athletes.filter(athlete_groups__pk=group_id)
         else:
             athletes = User.objects.filter(pk=request.user.pk)
@@ -592,6 +585,9 @@ class ScheduleView(APIView):
         assignments = ProgramAssignment.objects.filter(
             athlete__in=athletes, start_date__lte=end,
         ).filter(Q(end_date__isnull=True) | Q(end_date__gte=start)).select_related('program', 'athlete')
+
+        if profile_role(request.user) == 'coach':
+            assignments = assignments.filter(program__created_by=request.user)
 
         logs = {}
         for l in WorkoutLog.objects.filter(user__in=athletes, date__gte=start, date__lte=end):

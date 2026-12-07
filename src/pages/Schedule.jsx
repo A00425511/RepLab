@@ -32,19 +32,25 @@ function AssignModal({ date, onClose, onDone }) {
     const [programs, athletes, groups] = await Promise.all([getPrograms(), getAthletes(), getGroups()])
     return { programs, athletes: athletes.athletes, groups }
   })
-  const [form, setForm] = useState({ program: '', target: 'athlete', who: '' })
+  const [form, setForm] = useState({ program: '', target: 'athlete', who: '', end: '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
   async function submit(e) {
     e.preventDefault()
+    if (busy) return
     if (!form.program || !form.who) { setErr('Choose a program and who it is for.'); return }
+    if (form.end && form.end < date) { setErr('End date cannot be before the start date.'); return }
     setBusy(true); setErr('')
     try {
-      const base = { program: Number(form.program), start_date: date, end_date: null }
-      if (form.target === 'athlete') await assignToAthlete({ ...base, athlete: Number(form.who) })
-      else await assignToGroup({ ...base, group: Number(form.who) })
-      onDone()
+      const base = { program: Number(form.program), start_date: date, end_date: form.end || null }
+      if (form.target === 'athlete') {
+        await assignToAthlete({ ...base, athlete: Number(form.who) })
+        onDone('Program assigned.')
+      } else {
+        const result = await assignToGroup({ ...base, group: Number(form.who) })
+        onDone(`Assigned to ${result.created} athlete(s); ${result.skipped} already assigned.`)
+      }
     } catch (x) { setErr(errorMessage(x)) } finally { setBusy(false) }
   }
   return (
@@ -65,11 +71,14 @@ function AssignModal({ date, onClose, onDone }) {
                 <option value="">Choose…</option>
                 {(form.target === 'athlete' ? data.athletes : data.groups).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
           </div>
+          <div><label htmlFor="sa-end" className={labelCls}>End date (optional)</label>
+            <input id="sa-end" type="date" min={date} className={inputCls} value={form.end}
+                   disabled={busy} onChange={(e) => setForm({ ...form, end: e.target.value })} /></div>
           <p className="text-xs text-neutral-500">Day 1 of the program lands on this date; later days follow their day numbers.</p>
           <ErrorAlert>{err}</ErrorAlert>
           <div className="flex justify-end gap-2">
             <button type="button" className={secondaryBtn} onClick={onClose}>Cancel</button>
-            <button type="submit" className={primaryBtn} disabled={busy}>{busy ? 'Assigning...' : 'Assign'}</button>
+            <button type="submit" className={primaryBtn} disabled={busy || !form.program || !form.who}>{busy ? 'Assigning...' : 'Assign'}</button>
           </div>
         </form>))}
     </Modal>
@@ -86,20 +95,22 @@ export default function Schedule() {
   const [athlete, setAthlete] = useState('')
   const [group, setGroup] = useState('')
   const [assigning, setAssigning] = useState(false)
+  const [notice, setNotice] = useState('')
 
   const [start, end] = rangeFor(view, anchor)
   const startIso = iso(start), endIso = iso(end)
 
   const { data, loading, error, reload } = useApi(
     () => getSchedule({ start: startIso, end: endIso, athlete, group }),
-    `${startIso}|${endIso}|${athlete}|${group}`,
+    `${role}|${startIso}|${endIso}|${athlete}|${group}`,
+    { clearOnChange: true },
   )
 
-  const { data: filters } = useApi(async () => {
+  const { data: filters, error: filterError, reload: reloadFilters } = useApi(async () => {
     if (!isCoach) return { athletes: [], groups: [] }
     const [a, g] = await Promise.all([getAthletes(), getGroups()])
     return { athletes: a.athletes, groups: g }
-  }, String(isCoach))
+  }, String(isCoach), { clearOnChange: true })
 
   const byDate = useMemo(() => {
     const m = {}
@@ -110,8 +121,13 @@ export default function Schedule() {
   const cells = []
   for (let d = start; d <= end; d = addDays(d, 1)) cells.push(d)
   const month = anchor.getMonth()
-  const step = (n) => setAnchor((a) => (view === 'week' ? addDays(a, 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1)))
-  const goToday = () => { setAnchor(today); setSelected(iso(today)) }
+  const step = (n) => {
+    const next = view === 'week' ? addDays(anchor, 7 * n) : new Date(anchor.getFullYear(), anchor.getMonth() + n, 1)
+    setAnchor(next)
+    setSelected(iso(next))
+    setNotice('')
+  }
+  const goToday = () => { setAnchor(today); setSelected(iso(today)); setNotice('') }
   const title = view === 'week'
     ? `${fmtDate(startIso, { month: 'short', day: 'numeric' })} – ${fmtDate(endIso, { month: 'short', day: 'numeric', year: 'numeric' })}`
     : anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
@@ -123,7 +139,7 @@ export default function Schedule() {
       <PageHeader title="Schedule" subtitle={isCoach ? "See what's coming up for your athletes and groups." : 'Your upcoming and past training sessions.'}>
         <div className="flex gap-2" role="group" aria-label="Calendar view">
           {['month', 'week'].map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => { setView(v); setSelected(iso(anchor)); setNotice('') }}
                     className={view === v ? primaryBtn : secondaryBtn}>{v === 'month' ? 'Month' : 'Week'}</button>))}
         </div>
       </PageHeader>
@@ -146,6 +162,8 @@ export default function Schedule() {
         {Object.values(STATUS).map((s) => <span key={s.label} className="flex items-center gap-1"><span className={`inline-block h-3 w-3 rounded ${s.chip}`} />{s.label}</span>)}
       </div>
 
+      {isCoach && <ErrorAlert onRetry={reloadFilters}>{filterError}</ErrorAlert>}
+      {notice && <p role="status" className="mt-3 text-sm text-green-700 dark:text-green-300">{notice}</p>}
       {loading && !data && <Spinner label="Loading schedule..." />}
       <ErrorAlert onRetry={reload}>{error}</ErrorAlert>
 
@@ -198,7 +216,7 @@ export default function Schedule() {
           </aside>
         </div>
       )}
-      {assigning && <AssignModal date={selected} onClose={() => setAssigning(false)} onDone={() => { setAssigning(false); reload() }} />}
+      {assigning && <AssignModal date={selected} onClose={() => setAssigning(false)} onDone={(message) => { setAssigning(false); setNotice(message); reload() }} />}
     </main>
   )
 }

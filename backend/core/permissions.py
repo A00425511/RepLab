@@ -49,6 +49,16 @@ class IsCoach(BasePermission):
         return profile_role(request.user) == 'coach'
 
 
+class IsAthlete(BasePermission):
+    def has_permission(self, request, view):
+        return profile_role(request.user) == 'athlete'
+
+
+class IsTrainingRole(BasePermission):
+    def has_permission(self, request, view):
+        return profile_role(request.user) in ('athlete', 'coach')
+
+
 class IsAdmin(BasePermission):
     def has_permission(self, request, view):
         return profile_role(request.user) == 'admin'
@@ -86,40 +96,49 @@ class OrganizationAccess(BasePermission):
 
 class MembershipAccess(BasePermission):
     def has_permission(self, request, view):
-        if request.method == 'POST':
-            org_id = request.data.get('organization')
-            if not org_id:
-                return False
-            from .models import Organization
-            try:
-                org = Organization.objects.get(pk=org_id)
-            except Organization.DoesNotExist:
-                return False
-            return org.owner == request.user or is_org_member(request.user, org, role_in_org='coach')
-        return request.user.is_authenticated
+        if request.method in SAFE_METHODS:
+            return request.user.is_authenticated
+        return profile_role(request.user) == 'coach'
 
     def has_object_permission(self, request, view, obj):
-        org = org_of(obj)
-        if request.method in SAFE_METHODS:
-            return org.owner == request.user or is_org_member(request.user, org)
-        return org.owner == request.user or is_org_member(request.user, org, role_in_org='coach')
+        from .training_access import coach_orgs
+        user = request.user
+        if request.method in SAFE_METHODS and obj.user_id == user.pk:
+            return True
+        if profile_role(user) != 'coach' or not coach_orgs(user).filter(pk=obj.organization_id).exists():
+            return False
+        # Only the organization owner may manage coach memberships.
+        return (request.method in SAFE_METHODS or obj.role_in_org == 'athlete'
+                or obj.organization.owner_id == user.pk)
 
 
 class AthleteGroupAccess(BasePermission):
+    def has_permission(self, request, view):
+        return profile_role(request.user) == 'coach'
+
     def has_object_permission(self, request, view, obj):
-        org = org_of(obj)
-        if request.method in SAFE_METHODS:
-            return org.owner == request.user or is_org_member(request.user, org)
-        return org.owner == request.user or is_org_member(request.user, org, role_in_org='coach')
+        from .training_access import coach_groups
+        return coach_groups(request.user).filter(pk=obj.pk).exists()
 
 
 class ProgramAssignmentAccess(BasePermission):
     def has_permission(self, request, view):
-        if request.method == 'POST':
-            return profile_role(request.user) == 'coach'
-        return request.user.is_authenticated
+        role = profile_role(request.user)
+        if request.method in SAFE_METHODS:
+            return role in ('athlete', 'coach')
+        return role == 'coach'
 
     def has_object_permission(self, request, view, obj):
+        role = profile_role(request.user)
+        if role == 'coach':
+            from .training_access import coach_assignments
+            return coach_assignments(request.user).filter(pk=obj.pk).exists()
+        return (role == 'athlete' and request.method in SAFE_METHODS
+                and obj.athlete_id == request.user.pk)
+
+
+class ExerciseWriteAccess(IsCoachOrReadOnly):
+    def has_object_permission(self, request, view, obj):
         if request.method in SAFE_METHODS:
-            return obj.athlete == request.user or profile_role(request.user) == 'coach'
-        return profile_role(request.user) == 'coach'
+            return True
+        return profile_role(request.user) == 'coach' and obj.created_by_id == request.user.pk
