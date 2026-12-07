@@ -181,6 +181,14 @@ export default function DashboardLayout() {
             {role !== 'athlete' && (
               <NavLink to="/exercises" className={linkCls}>Exercises</NavLink>
             )}
+
+            {/* Plans — platform admin only. The plan management page
+                (/admin/plans): add, edit, delete plans and pick which orgs
+                each plan is offered to. Without this link the admin had to
+                type the URL by hand. */}
+            {role === 'admin' && (
+              <NavLink to="/admin/plans" className={linkCls}>Plans</NavLink>
+            )}
             <NavLink to="/profile" className={linkCls}>My Profile</NavLink>
 
             {/* Plan — coach/admin only, only once subscribed. Same page as
