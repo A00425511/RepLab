@@ -183,3 +183,15 @@ class Payment(models.Model):
     # actual monthly charging happens anywhere in the app).
     payment_type = models.CharField(max_length=20, choices=PAYMENT_TYPE_CHOICES, default='one_time')
 
+    # Legacy payments have no checkout request ID. The unique constraint
+    # permits multiple NULL keys, while protecting every new checkout.
+    checkout_request_id = models.UUIDField(blank=True, null=True, editable=False)
+    checkout_fingerprint = models.CharField(max_length=64, blank=True, default='', editable=False)
+    checkout_receipt = models.JSONField(default=dict, blank=True, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=('user', 'checkout_request_id'),
+                                    name='unique_user_checkout_request'),
+        ]
+

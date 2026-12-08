@@ -4,7 +4,9 @@
 
 // --- Card type: 4 = Visa, 51-55 = MasterCard, 34/37 = Amex ---
 export function detectCardType(number) {
-  const digits = String(number || '').replace(/\D/g, '');
+  const value = String(number || '').trim();
+  if (!/^[0-9 -]+$/.test(value)) return null;
+  const digits = value.replace(/[ -]/g, '');
   if (/^4/.test(digits)) return 'visa';
   if (/^5[1-5]/.test(digits)) return 'mastercard';
   if (/^3[47]/.test(digits)) return 'amex';
@@ -18,7 +20,10 @@ export function cardTypeLabel(type) {
 // Card number: prefix must match a known type AND length must match that type.
 // Visa 4 / 16 digits, MasterCard 51-55 / 16 digits, Amex 34 or 37 / 15 digits.
 export function validateCardNumber(number) {
-  const digits = String(number || '').replace(/\D/g, '');
+  const value = String(number || '').trim();
+  if (!value) return 'Card number is required.';
+  if (!/^[0-9 -]+$/.test(value)) return 'Card number must contain only digits, spaces or hyphens.';
+  const digits = value.replace(/[ -]/g, '');
   if (!digits) return 'Card number is required.';
   const type = detectCardType(number);
   if (!type) return 'Card number must start with 4 (Visa), 51-55 (MasterCard), or 34/37 (Amex).';
@@ -38,8 +43,7 @@ export function validateExpiry(expiry) {
   if (mm < 1 || mm > 12) return 'Month must be 01-12.';
   if (yyyy < 2016 || yyyy > 2031) return 'Year must be 2016-2031.';
   const now = new Date();
-  const expEnd = new Date(yyyy, mm, 0, 23, 59, 59); // last moment of the expiry month
-  if (expEnd < now) return 'This card is expired.';
+  if (yyyy < now.getFullYear() || (yyyy === now.getFullYear() && mm < now.getMonth() + 1)) return 'This card is expired.';
   return null;
 }
 
@@ -72,7 +76,10 @@ export function validateEmail(email) {
 
 // North American phone: 10 digits (a leading +1 / 1 is allowed and stripped).
 export function validatePhone(phone) {
-  const digits = String(phone || '').replace(/\D/g, '');
+  const value = String(phone || '').trim();
+  if (!value) return 'Phone number is required.';
+  if (!/^\+?[0-9 ().-]+$/.test(value) || (value.startsWith('+') && !value.startsWith('+1'))) return 'Enter a valid North American phone number.';
+  const digits = value.replace(/[^0-9]/g, '');
   const d = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
   if (!digits) return 'Phone number is required.';
   if (d.length !== 10) return 'Enter a 10-digit North American phone number.';
@@ -117,13 +124,14 @@ export function validateCheckoutForm(form) {
   if (cityErr) errors.city = cityErr;
   const provErr = validateName(form.province, form.country === 'CA' ? 'Province' : 'State');
   if (provErr) errors.province = provErr;
-  if (!form.country) errors.country = 'Country is required.';
-  const postalErr = form.country ? validatePostal(form.postal, form.country) : null;
+  if (!['CA', 'US'].includes(form.country)) errors.country = 'Choose Canada or the United States.';
+  const postalErr = ['CA', 'US'].includes(form.country) ? validatePostal(form.postal, form.country) : null;
   if (postalErr) errors.postal = postalErr;
 
-  if (!form.planId) errors.planId = 'Choose a plan.';
+  if (!/^[1-9][0-9]*$/.test(String(form.planId ?? '')) || !Number.isSafeInteger(Number(form.planId))) errors.planId = 'Choose a valid plan.';
   const holderErr = validateName(form.cardholderName, 'Cardholder name');
   if (holderErr) errors.cardholderName = holderErr;
+  else if (form.cardholderName.trim().length > 100) errors.cardholderName = 'Cardholder name must be at most 100 characters.';
   const numErr = validateCardNumber(form.cardNumber);
   if (numErr) errors.cardNumber = numErr;
   const expErr = validateExpiry(form.expiry);

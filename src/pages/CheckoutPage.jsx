@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import { getCsrfToken } from '../services/authService';
+import { buildCheckoutPayload, submitCheckout } from '../services/checkoutService.js';
 import {
   cardTypeLabel,
   detectCardType,
@@ -54,7 +55,8 @@ function CardBrandLogo({ type }) {
 
 // Checkout — validation + demo authorization only. No real money moves.
 // The full card number + CVV are validated in the browser and never leave it.
-// Only last_four + card_type + expiry + cardholder go to /api/payment-methods/.
+// Only safe card metadata goes to /api/checkout/ (atomic + idempotent —
+// a retry with the same details reuses its request ID and cannot double-pay).
 //
 // Subscription flow: SubscribePage links here as /checkout?plan=<planId>&org=<orgId>.
 // The plan is preselected, and after the payment succeeds the plan is attached
@@ -75,6 +77,9 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [done, setDone] = useState(null); // { planName, amount, lastFour, cardType, orgName, attachWarning }
+  const inFlight = useRef(false);
+  // Keep request IDs for safe payloads during this page session, never PAN/CVV.
+  const requestIds = useRef(new Map());
 
   const cardType = detectCardType(form.cardNumber);
   const selectedPlan = plans.find((p) => String(p.id) === String(form.planId));
@@ -130,52 +135,38 @@ export default function CheckoutPage() {
 
   async function onSubmit(e) {
     e.preventDefault();
+    if (inFlight.current) return;
     setSubmitError('');
     const errs = validateCheckoutForm(form);
+    if (!selectedPlan) errs.planId = 'Choose an available plan.';
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
-    if (!selectedPlan) return;
 
+    inFlight.current = true;
     setSubmitting(true);
     try {
-      const csrfToken = await getCsrfToken();
-      const digits = form.cardNumber.replace(/\D/g, '');
-      const [expMonth, expYear] = form.expiry.split('/');
+      // Atomic + idempotent checkout (S3-T05): a retry of the same safe
+      // payload reuses its request ID, so it can never create a second
+      // payment. A different payload is a new purchase. This map lives
+      // only for this page session.
+      const fingerprint = JSON.stringify(buildCheckoutPayload(form, null));
+      if (!requestIds.current.has(fingerprint)) {
+        requestIds.current.set(fingerprint, crypto.randomUUID());
+      }
+      const result = await submitCheckout(form, requestIds.current.get(fingerprint));
+      if (result?.demo !== true || result.status !== 'completed' || !result.payment_id ||
+          typeof result.plan_name !== 'string' || typeof result.amount !== 'string' ||
+          !['visa', 'mastercard', 'amex'].includes(result.card_type) ||
+          !/^[0-9]{4}$/.test(result.last_four)) {
+        throw new Error('Checkout confirmation was incomplete. Retry the same details.');
+      }
 
-      // 1. Save the payment method (last four only — never the full number).
-      const method = await apiRequest('/api/payment-methods/', {
-        method: 'POST',
-        body: {
-          card_type: cardType,
-          last_four: digits.slice(-4),
-          expiry_month: parseInt(expMonth, 10),
-          expiry_year: parseInt(expYear, 10),
-          cardholder_name: form.cardholderName.trim(),
-        },
-        csrfToken,
-      });
-
-      // 2. Record the payment (demo authorization — no real charge).
-      // Link it to the org when this checkout came from Subscribe (?org=)
-      // so the Plan page can find this subscription's start date for the
-      // pro-rata cancellation refund estimate.
-      await apiRequest('/api/payments/', {
-        method: 'POST',
-        body: {
-          payment_method: method.id,
-          payment_plan: selectedPlan.id,
-          amount: String(selectedPlan.price),
-          status: 'completed',
-          ...(queryOrgId ? { organization: Number(queryOrgId) } : {}),
-        },
-        csrfToken,
-      });
-
-      // 3. If this checkout came from Subscribe (?org=...), attach the plan
+      // If this checkout came from Subscribe (?org=...), attach the plan
       // to the org. A failure here does NOT undo the payment — warn instead.
       let attachWarning = '';
       if (queryOrgId) {
         try {
+          const csrfToken = await getCsrfToken();
           await apiRequest(`/api/organizations/${queryOrgId}/`, {
             method: 'PATCH',
             body: { subscription_plan: selectedPlan.id },
@@ -187,16 +178,23 @@ export default function CheckoutPage() {
       }
 
       setDone({
-        planName: selectedPlan.name,
-        amount: selectedPlan.price,
-        lastFour: digits.slice(-4),
-        cardType,
+        planName: result.plan_name,
+        amount: result.amount,
+        lastFour: result.last_four,
+        cardType: result.card_type,
         orgName: orgInfo ? orgInfo.name : null,
         attachWarning,
       });
-    } catch (err) {
-      setSubmitError(err?.message || 'Checkout failed. Check the form and try again.');
+      requestIds.current.clear();
+    } catch (error) {
+      // Avoid displaying arbitrary server content or sensitive request data.
+      const status = error?.status;
+      if (status === 401 || status === 403) setSubmitError('Session or security token expired. Sign in again if needed.');
+      else if (status === 400) setSubmitError('Checkout details or selected plan were rejected. Verify the form and try again.');
+      else if (status === 409) setSubmitError('This request conflicts with an earlier checkout. Check your payment history before starting another purchase.');
+      else setSubmitError(error?.message || 'Checkout could not be confirmed. Retry the same details before changing the form.');
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   }
