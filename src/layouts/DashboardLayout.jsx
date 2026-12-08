@@ -28,13 +28,14 @@ export default function DashboardLayout() {
   const dashboardPath =
     dashboardRoutes.get(role) || '/dashboard'
 
-  // Subscribe vs Plan: for coaches/admins, the nav shows "Subscribe" until
+  // Subscribe vs Plan: for coaches ONLY, the nav shows "Subscribe" until
   // one of their orgs is subscribed, then the link moves to the END of the
   // nav and renames to "Plan" (it points at /subscribe either way — that
   // page shows the current plan and how to change it once subscribed).
-  // Athletes never see this link. If the check fails we default to
-  // "Subscribe" — the SubscriptionGate is the real enforcer, this is just
-  // the nav label.
+  // Site admins are RepLab, not an org, so they never subscribe and never
+  // see this link. Athletes never see it either. If the check fails we
+  // default to "Subscribe" — the SubscriptionGate is the real enforcer,
+  // this is just the nav label.
   //
   // Org name next to the logo ("RepLab for Insight"): the org the user
   // belongs to — owned org first, then one they coach in, then one they
@@ -68,12 +69,17 @@ export default function DashboardLayout() {
       )
       setHasSubscribedOrg(subscribed)
       // Display org: owned first, then coached, then any active membership.
+      // Site admins ARE RepLab — they never get an org suffix, even if
+      // they own an org. Plain "RepLab" for them.
       const owned = orgList.filter((o) => o.owner === user.pk)
       const coached = orgList.filter((o) => coachOrgIds.has(o.id))
       const membered = orgList.filter((o) =>
         myMemberships.some((m) => m.organization === o.id)
       )
-      const displayOrg = owned[0] || coached[0] || membered[0] || null
+      const displayOrg =
+        role === 'admin'
+          ? null
+          : owned[0] || coached[0] || membered[0] || null
       setOrgName(displayOrg ? displayOrg.name : '')
     } catch {
       setHasSubscribedOrg(false)
@@ -168,10 +174,11 @@ export default function DashboardLayout() {
               <NavLink to="/schedule" className={linkCls}>Schedule</NavLink>
             )}
 
-            {/* Subscribe — coach/admin only, only while NOT subscribed.
+            {/* Subscribe — coach ONLY, only while NOT subscribed.
                 Once an org is subscribed this link moves to the end of the
-                nav and renames to "Plan" (see below). */}
-            {(role === 'coach' || role === 'admin') && !hasSubscribedOrg && (
+                nav and renames to "Plan" (see below). Site admins are
+                RepLab, not an org, so they never subscribe — no link. */}
+            {role === 'coach' && !hasSubscribedOrg && (
               <NavLink to="/subscribe" className={linkCls}>Subscribe</NavLink>
             )}
 
@@ -181,12 +188,21 @@ export default function DashboardLayout() {
             {role !== 'athlete' && (
               <NavLink to="/exercises" className={linkCls}>Exercises</NavLink>
             )}
+
+            {/* Plans — platform admin only. The plan management page
+                (/admin/plans): add, edit, delete plans and pick which orgs
+                each plan is offered to. Without this link the admin had to
+                type the URL by hand. */}
+            {role === 'admin' && (
+              <NavLink to="/admin/plans" className={linkCls}>Plans</NavLink>
+            )}
             <NavLink to="/profile" className={linkCls}>My Profile</NavLink>
 
-            {/* Plan — coach/admin only, only once subscribed. Same page as
+            {/* Plan — coach ONLY, only once subscribed. Same page as
                 Subscribe (/subscribe); it shows the current plan and how to
-                change it. Sits at the END of the nav. */}
-            {(role === 'coach' || role === 'admin') && hasSubscribedOrg && (
+                change it. Sits at the END of the nav. Admins don't
+                subscribe orgs, so they never see this. */}
+            {role === 'coach' && hasSubscribedOrg && (
               <NavLink to="/subscribe" className={linkCls}>Plan</NavLink>
             )}
           </nav>
