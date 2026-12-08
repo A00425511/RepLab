@@ -63,18 +63,22 @@ class ProgramSerializer(serializers.ModelSerializer):
 class PaymentPlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentPlan
-        fields = ['id', 'name', 'price', 'duration_days']
+        fields = ['id', 'name', 'price', 'duration_days', 'billing_period', 'visible_to_organizations']
 
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
-        fields = ['id', 'name', 'owner', 'subscription_plan', 'is_hidden_in_search', 'created_at']
+        fields = ['id', 'name', 'owner', 'subscription_plan', 'athlete_fee', 'is_hidden_in_search', 'created_at']
         read_only_fields = ['owner', 'created_at']
 
 class MembershipSerializer(serializers.ModelSerializer):
+    user_email = serializers.ReadOnlyField(source='user.email')
+    username = serializers.ReadOnlyField(source='user.username')
+    organization_name = serializers.ReadOnlyField(source='organization.name')
+
     class Meta:
         model = Membership
-        fields = ['id', 'user', 'organization', 'role_in_org', 'status', 'joined_at']
+        fields = ['id', 'user', 'user_email', 'username', 'organization', 'organization_name', 'role_in_org', 'status', 'joined_at']
         read_only_fields = ['joined_at']
 
     def validate(self, attrs):
@@ -219,5 +223,5 @@ class PaymentMethodSerializer(serializers.ModelSerializer):
 class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
-        fields = ['id', 'user', 'payment_method', 'payment_plan', 'amount', 'status', 'payment_date']
+        fields = ['id', 'user', 'payment_method', 'payment_plan', 'amount', 'status', 'payment_date', 'recipient', 'organization', 'payment_type']
         read_only_fields = ['user', 'payment_date']
