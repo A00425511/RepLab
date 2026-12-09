@@ -54,7 +54,7 @@ function AthleteModal({ id, onClose }) {
             <h3 className="font-semibold text-neutral-900 dark:text-white">Recent PRs</h3>
             {data.recent_records.length === 0 ? <p>No PRs yet.</p> : (
               <ul className="mt-1 space-y-1">{data.recent_records.map((p, i) => (
-                <li key={i}>{p.exercise}: {p.weight} kg × {p.reps} ({fmtDate(p.date)})</li>))}</ul>)}
+                <li key={i}>{p.exercise}: {p.weight} lb × {p.reps} ({fmtDate(p.date)})</li>))}</ul>)}
           </div>
         </div>
       )}

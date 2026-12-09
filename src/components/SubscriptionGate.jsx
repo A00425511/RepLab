@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { apiRequest } from '../services/api';
+import InvitePopup from './InvitePopup.jsx';
 
 // Page shell — same as DashboardLayout's outer div, so the blocked page
 // looks like the rest of the app instead of a floating card on a bare
@@ -176,6 +177,7 @@ export default function SubscriptionGate() {
     const noOrg = status === 'athlete-no-org';
     return (
       <div className={pageCls}>
+        <InvitePopup />
         <div className="mx-auto max-w-xl px-4 py-8">
           <div className={cardCls}>
           <h1 className="text-xl font-bold text-neutral-900 dark:text-white">

@@ -1,0 +1,362 @@
+[
+  {
+    "model": "core.exercise",
+    "pk": 1,
+    "fields": {
+      "name": "Bench Press",
+      "muscle_group": "Chest",
+      "description": "Barbell pressing exercise for upper body strength.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 2,
+    "fields": {
+      "name": "Incline Dumbbell Press",
+      "muscle_group": "Chest",
+      "description": "Inclined pressing movement targeting the upper chest.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 3,
+    "fields": {
+      "name": "Push-Up",
+      "muscle_group": "Chest",
+      "description": "Bodyweight pressing exercise for chest and triceps.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 4,
+    "fields": {
+      "name": "Cable Fly",
+      "muscle_group": "Chest",
+      "description": "Controlled chest isolation movement using cables.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 5,
+    "fields": {
+      "name": "Chest Press",
+      "muscle_group": "Chest",
+      "description": "Machine-based horizontal pressing exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 6,
+    "fields": {
+      "name": "Deadlift",
+      "muscle_group": "Back",
+      "description": "Compound lifting exercise for posterior-chain strength.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 7,
+    "fields": {
+      "name": "Pull-Up",
+      "muscle_group": "Back",
+      "description": "Bodyweight vertical pulling exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 8,
+    "fields": {
+      "name": "Lat Pulldown",
+      "muscle_group": "Back",
+      "description": "Cable-based vertical pulling movement.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 9,
+    "fields": {
+      "name": "Barbell Row",
+      "muscle_group": "Back",
+      "description": "Horizontal pulling exercise for back strength.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 10,
+    "fields": {
+      "name": "Seated Cable Row",
+      "muscle_group": "Back",
+      "description": "Seated horizontal pulling exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 11,
+    "fields": {
+      "name": "Back Squat",
+      "muscle_group": "Legs",
+      "description": "Compound lower-body strength exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 12,
+    "fields": {
+      "name": "Leg Press",
+      "muscle_group": "Legs",
+      "description": "Machine-based lower-body pressing exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 13,
+    "fields": {
+      "name": "Romanian Deadlift",
+      "muscle_group": "Legs",
+      "description": "Hip-hinge movement emphasizing controlled lowering.",
+      "laterality": "bilateral",
+      "contraction_type": "eccentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 14,
+    "fields": {
+      "name": "Walking Lunge",
+      "muscle_group": "Legs",
+      "description": "Alternating single-leg strength and stability exercise.",
+      "laterality": "unilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 15,
+    "fields": {
+      "name": "Leg Curl",
+      "muscle_group": "Legs",
+      "description": "Isolation exercise targeting the hamstrings.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 16,
+    "fields": {
+      "name": "Overhead Press",
+      "muscle_group": "Shoulders",
+      "description": "Vertical pressing movement for shoulder strength.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 17,
+    "fields": {
+      "name": "Lateral Raise",
+      "muscle_group": "Shoulders",
+      "description": "Shoulder isolation exercise targeting lateral deltoids.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 18,
+    "fields": {
+      "name": "Front Raise",
+      "muscle_group": "Shoulders",
+      "description": "Controlled shoulder flexion exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 19,
+    "fields": {
+      "name": "Face Pull",
+      "muscle_group": "Shoulders",
+      "description": "Cable pulling exercise for rear shoulders.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 20,
+    "fields": {
+      "name": "Reverse Fly",
+      "muscle_group": "Shoulders",
+      "description": "Rear deltoid isolation exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 21,
+    "fields": {
+      "name": "Bicep Curl",
+      "muscle_group": "Arms",
+      "description": "Elbow flexion exercise for the biceps.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 22,
+    "fields": {
+      "name": "Hammer Curl",
+      "muscle_group": "Arms",
+      "description": "Neutral-grip curl targeting the arms.",
+      "laterality": "unilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 23,
+    "fields": {
+      "name": "Triceps Pushdown",
+      "muscle_group": "Arms",
+      "description": "Cable elbow extension exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 24,
+    "fields": {
+      "name": "Skull Crusher",
+      "muscle_group": "Arms",
+      "description": "Lying triceps extension exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 25,
+    "fields": {
+      "name": "Triceps Extension",
+      "muscle_group": "Arms",
+      "description": "Single-arm elbow extension movement.",
+      "laterality": "unilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 26,
+    "fields": {
+      "name": "Plank",
+      "muscle_group": "Core",
+      "description": "Static core stability exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "isometric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 27,
+    "fields": {
+      "name": "Side Plank",
+      "muscle_group": "Core",
+      "description": "Static lateral core stability exercise.",
+      "laterality": "unilateral",
+      "contraction_type": "isometric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 28,
+    "fields": {
+      "name": "Russian Twist",
+      "muscle_group": "Core",
+      "description": "Rotational core training exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 29,
+    "fields": {
+      "name": "Hanging Leg Raise",
+      "muscle_group": "Core",
+      "description": "Bodyweight abdominal training exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  },
+  {
+    "model": "core.exercise",
+    "pk": 30,
+    "fields": {
+      "name": "Cable Crunch",
+      "muscle_group": "Core",
+      "description": "Resisted abdominal flexion exercise.",
+      "laterality": "bilateral",
+      "contraction_type": "concentric",
+      "created_by": null
+    }
+  }
+]

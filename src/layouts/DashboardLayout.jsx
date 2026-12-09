@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { apiRequest } from '../services/api'
 import ThemeToggle from '../components/ThemeToggle.jsx'
+import InvitePopup from '../components/InvitePopup.jsx'
 
 const dashboardRoutes = new Map([
   ['athlete', '/athlete/dashboard'],
@@ -42,6 +43,7 @@ export default function DashboardLayout() {
   // are a member of. No org → just "RepLab". Same fetch feeds both.
   const [hasSubscribedOrg, setHasSubscribedOrg] = useState(false)
   const [orgName, setOrgName] = useState('')
+  const [pendingInvites, setPendingInvites] = useState(0)
 
   // Shared fetch for the nav + header: subscription status (Subscribe vs
   // Plan) and the display org name ("RepLab for {org}"). Runs on mount and
@@ -58,6 +60,9 @@ export default function DashboardLayout() {
       const memberList = Array.isArray(memberData) ? memberData : memberData.results || []
       const myMemberships = memberList.filter(
         (m) => m.user === user.pk && m.status === 'active'
+      )
+      setPendingInvites(
+        memberList.filter((m) => m.user === user.pk && m.status === 'invited').length
       )
       const coachOrgIds = new Set(
         myMemberships
@@ -84,6 +89,7 @@ export default function DashboardLayout() {
     } catch {
       setHasSubscribedOrg(false)
       setOrgName('')
+      setPendingInvites(0)
     }
   }
 
@@ -154,6 +160,11 @@ export default function DashboardLayout() {
           >
             <NavLink to={dashboardPath} className={linkCls}>
               Dashboard
+              {role === 'athlete' && pendingInvites > 0 && (
+                <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1 py-0.5 text-[11px] font-bold text-white">
+                  {pendingInvites}
+                </span>
+              )}
             </NavLink>
 
             {role === 'athlete' && (
@@ -214,6 +225,7 @@ export default function DashboardLayout() {
         <Outlet />
       </div>
 
+      {role === 'athlete' && <InvitePopup />}
     </div>
   )
 }

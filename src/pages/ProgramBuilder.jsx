@@ -88,7 +88,7 @@ function ExerciseRow({ e, index, count, exercises, onChange, onMove, onRemove })
         <button type="button" className="px-2 text-sm font-medium text-red-600" aria-label="Remove exercise" onClick={onRemove}>Remove</button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[['sets', 'Sets'], ['reps', 'Reps'], ['target_weight', 'Weight (kg)'], ['rest_seconds', 'Rest (s)']].map(([k, label]) => (
+        {[['sets', 'Sets'], ['reps', 'Reps'], ['target_weight', 'Weight (lb)'], ['rest_seconds', 'Rest (s)']].map(([k, label]) => (
           <div key={k}><label className="text-xs text-neutral-500">{label}
             <input type="number" min="0" step={k === 'target_weight' ? '0.5' : '1'} className={`${inputCls} mt-0.5`} value={e[k]} onChange={set(k)} /></label></div>))}
       </div>

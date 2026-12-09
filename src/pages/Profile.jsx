@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { apiRequest } from '../services/api.js';
 import { getCsrfToken } from '../services/authService.js';
+import MyInvites from '../components/MyInvites.jsx';
 
 const inputCls =
   'w-full rounded border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-purple-700 focus:outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-purple-400';
@@ -120,6 +121,8 @@ export default function Profile() {
           View and update your RepLab account.
         </p>
       </header>
+
+      {role === 'athlete' && <MyInvites />}
 
       {/* Account information (read-only) */}
       <section className="mt-6 rounded border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">

@@ -18,15 +18,15 @@ function ProgressChart({ points, name }) {
   const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.weight)}`).join(' ')
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img"
-         aria-label={`${name} top weight over time, from ${min} to ${max} kg`}>
+         aria-label={`${name} top weight over time, from ${min} to ${max} lb`}>
       <path d={path} fill="none" strokeWidth="2.5" className="stroke-purple-700 dark:stroke-purple-400" />
       {points.map((p, i) => (
         <g key={p.date}>
           <circle cx={x(i)} cy={y(p.weight)} r="4" className="fill-purple-700 dark:fill-purple-400" />
-          <title>{`${fmtDate(p.date)}: ${p.weight} kg`}</title>
+          <title>{`${fmtDate(p.date)}: ${p.weight} lb`}</title>
         </g>
       ))}
-      <text x={P} y={14} className="fill-neutral-500 text-[11px]">{max} kg</text>
+      <text x={P} y={14} className="fill-neutral-500 text-[11px]">{max} lb</text>
       <text x={P} y={H - 8} className="fill-neutral-500 text-[11px]">{fmtDate(points[0].date, { month: 'short', day: 'numeric' })}</text>
       <text x={W - P} y={H - 8} textAnchor="end" className="fill-neutral-500 text-[11px]">
         {fmtDate(points[points.length - 1].date, { month: 'short', day: 'numeric' })}
@@ -97,7 +97,7 @@ export default function AthleteHistory() {
                         <h3 className="font-semibold text-purple-900 dark:text-purple-300">{r.exercise}</h3>
                         {r.is_new && <Badge tone="amber">New PR</Badge>}
                       </div>
-                      <p className="mt-2 text-2xl font-bold text-neutral-900 dark:text-white">{r.weight} kg</p>
+                      <p className="mt-2 text-2xl font-bold text-neutral-900 dark:text-white">{r.weight} lb</p>
                       <p className="text-sm text-neutral-600 dark:text-neutral-300">
                         {r.reps} {r.reps === 1 ? 'rep' : 'reps'} · {fmtDate(r.date)}
                       </p>
@@ -173,7 +173,7 @@ export default function AthleteHistory() {
                                     {g.sets.map((s) => (
                                       <tr key={s.id}>
                                         <td className="py-1 pr-2">{s.set_number}</td>
-                                        <td>{s.weight != null ? `${s.weight} kg` : '—'}</td>
+                                        <td>{s.weight != null ? `${s.weight} lb` : '—'}</td>
                                         <td>{s.reps}</td>
                                         <td>{s.completed ? '✓' : 'skipped'}</td>
                                       </tr>

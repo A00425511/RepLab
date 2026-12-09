@@ -135,13 +135,13 @@ function SessionCard({ session }) {
                 )}
                 <div className="mt-3 flex flex-wrap gap-2" aria-label="Prescribed target">
                   <Badge tone="purple">Target: {we.sets} × {we.reps}</Badge>
-                  {we.target_weight != null && <Badge tone="purple">{we.target_weight} kg</Badge>}
+                  {we.target_weight != null && <Badge tone="purple">{we.target_weight} lb</Badge>}
                   {we.rest_seconds != null && <Badge tone="neutral">Rest {we.rest_seconds}s</Badge>}
                 </div>
 
                 <div className="mt-4 space-y-2">
                   <div className="hidden grid-cols-[3rem_1fr_1fr_auto] gap-2 text-xs font-medium text-neutral-500 sm:grid">
-                    <span>Set</span><span>Weight (kg)</span><span>Reps</span><span />
+                    <span>Set</span><span>Weight (lb)</span><span>Reps</span><span />
                   </div>
                   {Array.from({ length: we.sets }, (_, i) => i + 1).map((n) => {
                     const key = keyOf(we.id, n)
@@ -152,7 +152,7 @@ function SessionCard({ session }) {
                         <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300">#{n}</span>
                         <input type="number" inputMode="decimal" min="0" step="0.5" className={inputCls}
                                aria-label={`Set ${n} weight`} value={s.weight} disabled={finished}
-                               placeholder={we.target_weight != null ? String(we.target_weight) : 'kg'}
+                               placeholder={we.target_weight != null ? String(we.target_weight) : 'lb'}
                                onChange={(e) => edit(key, 'weight', e.target.value)} />
                         <input type="number" inputMode="numeric" min="0" className={inputCls}
                                aria-label={`Set ${n} reps`} value={s.reps} disabled={finished}
