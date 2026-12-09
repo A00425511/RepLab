@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { apiRequest } from '../services/api';
-import InvitePopup from './InvitePopup.jsx';
 
 // Page shell — same as DashboardLayout's outer div, so the blocked page
 // looks like the rest of the app instead of a floating card on a bare
@@ -177,7 +176,6 @@ export default function SubscriptionGate() {
     const noOrg = status === 'athlete-no-org';
     return (
       <div className={pageCls}>
-        <InvitePopup />
         <div className="mx-auto max-w-xl px-4 py-8">
           <div className={cardCls}>
           <h1 className="text-xl font-bold text-neutral-900 dark:text-white">
@@ -187,7 +185,7 @@ export default function SubscriptionGate() {
           </h1>
           <p className="mt-3 text-sm text-neutral-700 dark:text-neutral-300">
             {noOrg
-              ? "You're not a member of any organization yet. Ask your coach to invite you — once you're in and your organization is subscribed, the app unlocks."
+              ? "You're not a member of any organization yet. Ask your coach to add you — once you're in and your organization is subscribed, the app unlocks."
               : "Your organization hasn't subscribed yet — ask your coach to subscribe to unlock the app."}
           </p>
           {!noOrg && memberOrgNames.length > 0 && (

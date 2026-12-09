@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { apiRequest } from '../services/api'
 import ThemeToggle from '../components/ThemeToggle.jsx'
-import InvitePopup from '../components/InvitePopup.jsx'
 
 const dashboardRoutes = new Map([
   ['athlete', '/athlete/dashboard'],
@@ -165,11 +164,6 @@ export default function DashboardLayout() {
           >
             <NavLink to={dashboardPath} className={linkCls}>
               Dashboard
-              {role === 'athlete' && pendingInvites > 0 && (
-                <span className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1 py-0.5 text-[11px] font-bold text-white">
-                  {pendingInvites}
-                </span>
-              )}
             </NavLink>
 
             {role === 'athlete' && (
@@ -230,7 +224,6 @@ export default function DashboardLayout() {
         <Outlet />
       </div>
 
-      {role === 'athlete' && <InvitePopup />}
     </div>
   )
 }

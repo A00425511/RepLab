@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth.js'
-import MyInvites from '../../components/MyInvites.jsx'
 
 const athleteFeatures = [
   {
@@ -46,7 +45,6 @@ export default function AthleteDashboard() {
         <p className="mt-2"><span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-medium capitalize text-purple-900 dark:bg-purple-950 dark:text-purple-300">{role}</span></p>
       </header>
 
-      <MyInvites />
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {athleteFeatures.map(feature => (

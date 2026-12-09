@@ -12,11 +12,13 @@ MCDA 5510 final project — a platform for coaches to deliver curated workout pr
 - **Backend:** Django + Django REST Framework, managed with `uv`
 - **Auth:** django-allauth + dj-rest-auth, JWT via SimpleJWT
 - **Database:** Supabase PostgreSQL, with SQLite support for local development.
-- **Deployment:** Azure — Static Web Apps (frontend), App Service (backend), Azure Pipelines
+- **Deployment:** Azure App Service (one app serves the React build + Django API), CI/CD via Azure Pipelines on every push to `main`. Live: https://replab-agarf2ceawd2ghcf.swedencentral-01.azurewebsites.net
 
 ## Scope
-- Coaches create exercises, workouts, and programs, and assign them to athletes/groups.
-- Athletes view today's workout, log sets/reps/weight, and track PRs.
+- Organizations subscribe to a plan (Standard $175/mo, Annual $1,900/yr); a subscription gate blocks coaches and athletes until their org is subscribed. Coaches manage the plan (change/cancel with pro-rata refund policy) from the Plan page.
+- Site admins manage subscription plans, including per-org plan visibility.
+- Coaches create exercises, workouts, and programs, assign them to athletes/groups, add athletes directly to their organization, and remove them when they leave.
+- Athletes view today's workout, log sets/reps/weight (lb), and track PRs — records stay theirs even after leaving an org.
 - Checkout with full card validation (demo/internal authorization only — no real payment processing, no real charges).
 
 ## Run locally
@@ -42,15 +44,10 @@ The Vite dev server proxies `/api` to the Django backend.
 - `public/` — static assets
 
 ## Status
-- Auth (allauth + JWT) — done, merged in PR #1
-- Core models (Profile, Exercise, PersonalRecord, Workout, WorkoutExercise, Program, PaymentPlan) — done, merged in PR #1
-- API endpoints — done, merged in PR #2
-- Supabase PostgreSQL integration — done, merged in PR #3
-- Homepage + auth pages (React + Tailwind, Light/Dark/System theme) — in progress (`agFrontend`)
-- Remaining models (ProgramDay, assignments, logs, org, payment) — to do
-
-## Open decisions
-- Hosting: Azure is the plan of record (per the final-project doc); the instructor's answer was non-committal on Render/Vercel
+Complete for the MCDA 5510 final demo (Dec 9, 2026): 16 models, role-based
+permissions (admin / coach / athlete), subscription gate, checkout with full
+validation, program builder + assignments + schedule, workout logging, PRs,
+athlete add/remove, deployed live on Azure with Pipelines CD.
 
 
 ## Database Configuration
