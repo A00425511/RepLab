@@ -3,6 +3,7 @@ from collections.abc import Mapping
 
 from django.utils import timezone
 from rest_framework import serializers
+from dj_rest_auth.registration.serializers import RegisterSerializer as BaseRegisterSerializer
 from .permissions import profile_role
 from .training_access import (
     active_athletes_in_orgs, coach_athletes, coach_orgs, workout_is_scheduled,
@@ -284,3 +285,18 @@ class PaymentSerializer(serializers.ModelSerializer):
         model = Payment
         fields = ['id', 'user', 'payment_method', 'payment_plan', 'amount', 'status', 'payment_date', 'recipient', 'organization', 'payment_type']
         read_only_fields = ['user', 'payment_date']
+
+class RegisterSerializer(BaseRegisterSerializer):
+    """Registration with a coach/athlete role choice.
+
+    Admin is deliberately not a choice — site admins are created by hand,
+    never self-registered. The post_save signal creates the Profile as an
+    athlete; custom_signup then sets the role the user picked.
+    """
+    role = serializers.ChoiceField(
+        choices=['coach', 'athlete'], default='athlete', required=False,
+    )
+
+    def custom_signup(self, request, user):
+        role = self.validated_data.get('role', 'athlete')
+        Profile.objects.update_or_create(user=user, defaults={'role': role})

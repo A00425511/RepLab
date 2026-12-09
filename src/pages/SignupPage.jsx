@@ -15,6 +15,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState('');
   const [password1, setPassword1] = useState('');
   const [password2, setPassword2] = useState('');
+  const [role, setRole] = useState('athlete');
   const [error, setError] = useState('');
 
   async function handleSubmit(e) {
@@ -30,6 +31,7 @@ export default function SignupPage() {
         email,
         password1,
         password2,
+        role,
       });
     } catch (err) {
       const firstFieldError = err.data
@@ -69,6 +71,38 @@ export default function SignupPage() {
       <main className="mx-auto max-w-md px-4 py-16">
         <h1 className="text-3xl font-bold text-purple-900 dark:text-white">Sign up</h1>
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <span className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              I am signing up as
+            </span>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
+              {[
+                { value: 'coach', label: "I'm a coach" },
+                { value: 'athlete', label: "I'm an athlete" },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={role === option.value}
+                  disabled={busy}
+                  onClick={() => setRole(option.value)}
+                  className={
+                    role === option.value
+                      ? 'rounded border border-purple-700 bg-purple-700 px-4 py-2.5 font-semibold text-white dark:border-purple-500 dark:bg-purple-500 dark:text-neutral-950'
+                      : 'rounded border border-neutral-300 px-4 py-2.5 font-medium text-neutral-700 hover:border-purple-700 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-purple-400'
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+              {role === 'coach'
+                ? 'Coaches create an organization and subscribe to a plan.'
+                : 'Athletes join an organization by accepting a coach invite.'}
+            </p>
+          </div>
           <div>
             <label htmlFor="signup-username" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
               Username

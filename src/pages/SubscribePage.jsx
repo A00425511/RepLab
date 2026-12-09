@@ -52,6 +52,38 @@ export default function SubscribePage() {
   const [renaming, setRenaming] = useState(false);
   const [renameMsg, setRenameMsg] = useState('');
   const [renameError, setRenameError] = useState('');
+  // Create-organization state (brand-new coach with no org yet).
+  const [newOrgName, setNewOrgName] = useState('');
+  const [creatingOrg, setCreatingOrg] = useState(false);
+  const [createOrgError, setCreateOrgError] = useState('');
+
+  async function createOrg(e) {
+    e.preventDefault();
+    const trimmed = newOrgName.trim();
+    if (!trimmed) {
+      setCreateOrgError('Give your organization a name.');
+      return;
+    }
+    setCreatingOrg(true);
+    setCreateOrgError('');
+    try {
+      const csrfToken = await getCsrfToken();
+      const created = await apiRequest('/api/organizations/', {
+        method: 'POST',
+        body: { name: trimmed },
+        csrfToken,
+      });
+      setOrgs((prev) => [...prev, created]);
+      setOrgId(String(created.id));
+      setNewOrgName('');
+      // Header shows "RepLab for {org}" — tell the layout to refetch.
+      window.dispatchEvent(new Event('replab-org-updated'));
+    } catch (err) {
+      setCreateOrgError(err?.message || 'Could not create the organization. Try again.');
+    } finally {
+      setCreatingOrg(false);
+    }
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -334,16 +366,39 @@ export default function SubscribePage() {
 
       {!loadError && orgs.length === 0 && (
         <section className={sectionCls}>
-          <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">No organization yet</h2>
+          <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">Create your organization</h2>
           <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-            You need an organization (team) before you can subscribe. Create one from the Athletes page.
+            You need an organization (team) before you can subscribe. Name it,
+            create it, then pick a plan below.
           </p>
-          <Link
-            to="/coach/athletes"
-            className="mt-3 inline-block rounded bg-purple-700 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-900 dark:bg-purple-500 dark:text-neutral-950 dark:hover:bg-purple-400"
-          >
-            Go to Athletes
-          </Link>
+          <form onSubmit={createOrg} className="mt-4">
+            <label htmlFor="new-org-name" className="mb-1 block text-sm font-medium text-neutral-700 dark:text-neutral-300">
+              Organization name
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="new-org-name"
+                type="text"
+                className="w-64 max-w-full rounded border border-neutral-300 px-3 py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-purple-700 focus:outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-white dark:focus:border-purple-400"
+                placeholder="e.g. SMU Huskies"
+                value={newOrgName}
+                onChange={(e) => setNewOrgName(e.target.value)}
+                maxLength={100}
+              />
+              <button
+                type="submit"
+                disabled={creatingOrg}
+                className="rounded bg-purple-700 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-900 disabled:opacity-50 dark:bg-purple-500 dark:text-neutral-950 dark:hover:bg-purple-400"
+              >
+                {creatingOrg ? 'Creating…' : 'Create organization'}
+              </button>
+            </div>
+            {createOrgError && (
+              <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-300">
+                {createOrgError}
+              </p>
+            )}
+          </form>
         </section>
       )}
 

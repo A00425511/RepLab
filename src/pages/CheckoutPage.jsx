@@ -206,6 +206,7 @@ export default function CheckoutPage() {
 
   if (done) {
     return (
+      <div className="min-h-screen bg-white text-neutral-900 dark:bg-neutral-950 dark:text-white">
       <div className="mx-auto max-w-xl px-4 py-8">
         <h1 className="text-2xl font-bold text-purple-900 dark:text-white">You&apos;re all set (demo)</h1>
         <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
@@ -233,10 +234,12 @@ export default function CheckoutPage() {
           Back to dashboard
         </button>
       </div>
+      </div>
     );
   }
 
   return (
+    <div className="min-h-screen bg-white text-neutral-900 dark:bg-neutral-950 dark:text-white">
     <div className="mx-auto max-w-xl px-4 py-8">
       <button type="button" onClick={() => navigate('/dashboard')} className="text-sm font-medium text-purple-700 hover:underline dark:text-purple-400">
         ← Back to dashboard
@@ -378,6 +381,7 @@ export default function CheckoutPage() {
           {submitting ? 'Processing…' : selectedPlan ? `Pay $${selectedPlan.price} (demo)` : 'Pay (demo)'}
         </button>
       </form>
+    </div>
     </div>
   );
 }

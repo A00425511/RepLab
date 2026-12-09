@@ -65,6 +65,7 @@ export async function register({
   email,
   password1,
   password2,
+  role = 'athlete',
 }) {
   const csrfToken = await getCsrfToken()
 
@@ -75,6 +76,7 @@ export async function register({
       email,
       password1,
       password2,
+      role,
     },
     csrfToken,
   })

@@ -206,6 +206,7 @@ ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 REST_AUTH = {
     'USE_JWT': True,
     'JWT_AUTH_HTTPONLY': False,
+    'REGISTER_SERIALIZER': 'core.serializers.RegisterSerializer',
 }
 
 # Trusted frontend origins for local development
