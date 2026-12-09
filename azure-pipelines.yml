@@ -93,4 +93,4 @@ steps:
       appName: '$(webAppName)'
       package: '$(Build.ArtifactStagingDirectory)/backend.zip'
       runtimeStack: 'PYTHON|$(pythonVersion)'
-      startUpCommand: 'gunicorn --bind=0.0.0.0:8000 --timeout 600 config.wsgi'
+      startUpCommand: 'bash -c "source /home/site/wwwroot/antenv/bin/activate && gunicorn --bind=0.0.0.0:8000 --timeout 600 config.wsgi"'
