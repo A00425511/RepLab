@@ -112,7 +112,11 @@ export default function SubscribePage() {
         setPlans(planList);
         setOrgs(mine);
         setPayments(paymentList);
-        if (mine.length === 1) setOrgId(String(mine[0].id));
+        // Auto-select: subscribed org first (so Plan opens on the current
+        // plan), otherwise the first org. Without this, coaches with more
+        // than one org landed on a blank "Subscribe" state.
+        const preferred = mine.find((o) => o.subscription_plan) || mine[0];
+        if (preferred) setOrgId(String(preferred.id));
       })
       .catch(() => {
         if (!cancelled) setLoadError('Could not load plans or organizations. Try reloading the page.');
@@ -136,7 +140,7 @@ export default function SubscribePage() {
     setRenameMsg('');
     setRenameError('');
     if (selected?.subscription_plan) {
-      const current = plans.find((p) => p.id === selected.subscription_plan);
+      const current = plans.find((p) => String(p.id) === String(selected.subscription_plan));
       if (current?.billing_period) setPeriod(current.billing_period);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,7 +159,7 @@ export default function SubscribePage() {
 
   const selectedOrg = orgs.find((o) => String(o.id) === String(orgId));
   const currentPlan = selectedOrg?.subscription_plan
-    ? plans.find((p) => p.id === selectedOrg.subscription_plan)
+    ? plans.find((p) => String(p.id) === String(selectedOrg.subscription_plan))
     : null;
   const isSubscribed = Boolean(currentPlan);
 
@@ -322,6 +326,7 @@ export default function SubscribePage() {
       );
       setShowCancelModal(false);
       setPlanId('');
+      window.dispatchEvent(new Event('replab-org-updated'));
       setCancelSuccess(
         `Subscription cancelled for ${selectedOrg.name}. The organization no longer has access — subscribe again to get back in.`
       );

@@ -177,6 +177,8 @@ export default function CheckoutPage() {
         }
       }
 
+      // Nav flips Subscribe -> Plan without a reload.
+      window.dispatchEvent(new Event('replab-org-updated'));
       setDone({
         planName: result.plan_name,
         amount: result.amount,

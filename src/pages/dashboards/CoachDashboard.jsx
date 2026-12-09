@@ -36,12 +36,17 @@ const coachFeatures = [
 export default function CoachDashboard() {
   const { user, role } = useAuth()
 
+  const displayName = (() => {
+    const raw = (user?.first_name || user?.username || '').trim()
+    return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
+  })()
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
 
       <header>
         <h1 className="text-3xl font-bold text-purple-900 dark:text-white">Coach Dashboard</h1>
-        <h2 className="mt-1 text-lg text-neutral-700 dark:text-neutral-300">Welcome, {user?.username}!</h2>
+        <h2 className="mt-1 text-lg text-neutral-700 dark:text-neutral-300">Welcome, {displayName}!</h2>
         <p className="mt-2"><span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-medium capitalize text-purple-900 dark:bg-purple-950 dark:text-purple-300">{role}</span></p>
       </header>
 

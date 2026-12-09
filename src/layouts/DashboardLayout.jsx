@@ -29,6 +29,11 @@ export default function DashboardLayout() {
   const dashboardPath =
     dashboardRoutes.get(role) || '/dashboard'
 
+  const displayName = (() => {
+    const raw = (user?.first_name || user?.username || '').trim()
+    return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
+  })()
+
   // Subscribe vs Plan: for coaches ONLY, the nav shows "Subscribe" until
   // one of their orgs is subscribed, then the link moves to the END of the
   // nav and renames to "Plan" (it points at /subscribe either way — that
@@ -138,7 +143,7 @@ export default function DashboardLayout() {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <span className="hidden text-sm text-neutral-600 sm:inline dark:text-neutral-300">
-              {user?.username}
+              {displayName}
               <span className="ml-2 rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium capitalize text-purple-900 dark:bg-purple-950 dark:text-purple-300">
                 {role}
               </span>

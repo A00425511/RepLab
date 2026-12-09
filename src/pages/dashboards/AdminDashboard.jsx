@@ -31,13 +31,18 @@ const adminFeatures = [
 export default function AdminDashboard() {
   const { user, role } = useAuth()
 
+  const displayName = (() => {
+    const raw = (user?.first_name || user?.username || '').trim()
+    return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : ''
+  })()
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
 
       <header>
         <h1 className="text-3xl font-extrabold tracking-tight text-purple-900 sm:text-4xl dark:text-white">Admin Dashboard</h1>
         <p className="mt-1 max-w-xl text-neutral-600 dark:text-neutral-300">
-          Welcome, {user?.username}! Oversee users, coaches, programs and platform activity.
+          Welcome, {displayName}! Oversee users, coaches, programs and platform activity.
         </p>
         <p className="mt-3">
           <span className="rounded-full bg-purple-50 px-2.5 py-1 text-xs font-medium capitalize text-purple-900 dark:bg-purple-950 dark:text-purple-300">{role}</span>
