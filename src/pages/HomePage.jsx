@@ -7,17 +7,21 @@ import About from '../components/About';
 import Footer from '../components/Footer';
 
 export default function HomePage() {
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const { isAuthenticated, isLoading } = useAuth();
 
-  // Scroll to the section in the URL hash (e.g. /#about) when landing
-  // here from another page, or when the hash changes on this page.
+  // Scroll to the section in the URL hash (e.g. /#about). Depend on
+  // location.key as well as hash: clicking About a second time (after
+  // scrolling back up manually) keeps the same hash, so hash alone
+  // wouldn't retrigger the scroll. No hash (logo click) = back to top.
   useEffect(() => {
     if (hash) {
       const el = document.querySelector(hash);
       if (el) el.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [hash]);
+  }, [hash, key]);
 
   if (isLoading) {
     return (
