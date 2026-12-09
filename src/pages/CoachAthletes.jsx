@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApi } from '../hooks/useApi.js'
 import {
   addAthlete, createGroup, deleteGroup, ensureOrganization, errorMessage,
-  getAthlete, getAthletes, getCoachContext, getGroups, updateGroup,
+  getAthlete, getAthletes, getCoachContext, getGroups, getMemberships, removeMembership, updateGroup,
 } from '../services/trainingService.js'
 import {
   Badge, Card, ConfirmDialog, EmptyState, ErrorAlert, Modal, PageHeader, Spinner, SuccessAlert,
@@ -13,8 +13,10 @@ import {
 } from '../components/ui/styles.js'
 
 async function loadAll() {
-  const [ctx, athletes, groups] = await Promise.all([getCoachContext(), getAthletes(), getGroups()])
-  return { orgs: ctx.organizations, ...athletes, groups }
+  const [ctx, athletes, groups, memberships] = await Promise.all([
+    getCoachContext(), getAthletes(), getGroups(), getMemberships(),
+  ])
+  return { orgs: ctx.organizations, ...athletes, groups, memberships }
 }
 
 function Stat({ label, value }) {
@@ -199,6 +201,17 @@ export default function CoachAthletes() {
     try { await deleteGroup(modal.group.id); done('Group deleted.') }
     catch (e) { setActionError(errorMessage(e)); setModal(null) } finally { setBusy(false) }
   }
+  async function confirmRemoveAthlete() {
+    setBusy(true)
+    try {
+      const orgIds = new Set((data?.orgs || []).map((o) => o.id))
+      const mine = (data?.memberships || []).filter(
+        (m) => m.user === modal.athlete.id && orgIds.has(m.organization)
+      )
+      for (const m of mine) await removeMembership(m.id)
+      done(`${modal.athlete.name} removed from the organization.`)
+    } catch (e) { setActionError(errorMessage(e)); setModal(null) } finally { setBusy(false) }
+  }
 
   const q = search.trim().toLowerCase()
   const athletes = (data?.athletes || []).filter((a) =>
@@ -288,7 +301,10 @@ export default function CoachAthletes() {
                         <td>{a.program ? a.program.name : <span className="text-neutral-500">None</span>}</td>
                         <td><div className="flex flex-wrap gap-1">{a.groups.length ? a.groups.map((g) => <Badge key={g.id} tone="purple">{g.name}</Badge>) : '—'}</div></td>
                         <td>{a.last_workout ? fmtDate(a.last_workout) : '—'}</td>
-                        <td className="pr-4 text-right"><button type="button" className={linkBtn} onClick={() => setModal({ type: 'athlete', id: a.id })}>Details</button></td>
+                        <td className="pr-4 text-right">
+                          <button type="button" className={linkBtn} onClick={() => setModal({ type: 'athlete', id: a.id })}>Details</button>
+                          <button type="button" className="ml-3 text-sm font-medium text-red-600 hover:text-red-800" onClick={() => setModal({ type: 'removeAthlete', athlete: a })}>Remove</button>
+                        </td>
                       </tr>))}
                   </tbody>
                 </table>
@@ -301,6 +317,11 @@ export default function CoachAthletes() {
       {modal?.type === 'group' && <GroupFormModal group={modal.group} orgs={data.orgs} onClose={() => setModal(null)} onSaved={done} />}
       {modal?.type === 'members' && liveGroup && <MembersModal group={liveGroup} athletes={data.athletes} onClose={() => setModal(null)} onSaved={done} />}
       {modal?.type === 'addAthlete' && <AddAthleteModal orgs={data.orgs} onClose={() => setModal(null)} onSaved={done} />}
+      {modal?.type === 'removeAthlete' && (
+        <ConfirmDialog title="Remove from organization?" confirmLabel="Remove athlete" busy={busy}
+          onCancel={() => setModal(null)} onConfirm={confirmRemoveAthlete}
+          message={`${modal.athlete.name} will be removed from your organization and lose access to its programs. Their account and personal records stay intact.`} />
+      )}
       {modal?.type === 'delete' && (
         <ConfirmDialog title="Delete group?" busy={busy} onCancel={() => setModal(null)} onConfirm={confirmDelete}
           message={`“${modal.group.name}” will be deleted. Athletes stay on your team and keep their programs.`} />

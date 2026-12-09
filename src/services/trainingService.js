@@ -40,6 +40,8 @@ export const getGroups = async () => list(await apiRequest('/api/athlete-groups/
 export const createGroup = (g) => send('/api/athlete-groups/', 'POST', g)
 export const updateGroup = (id, g) => send(`/api/athlete-groups/${id}/`, 'PATCH', g)
 export const deleteGroup = (id) => send(`/api/athlete-groups/${id}/`, 'DELETE')
+export const getMemberships = async () => list(await apiRequest('/api/memberships/'))
+export const removeMembership = (id) => send(`/api/memberships/${id}/`, 'DELETE')
 
 // ---- programs & assignments ----
 export const getExercises = async () => list(await apiRequest('/api/exercises/'))
