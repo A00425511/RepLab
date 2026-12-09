@@ -31,8 +31,8 @@ pool:
 
 variables:
   # TODO: fill these two in.
-  azureSubscription: 'REPLACE-WITH-SERVICE-CONNECTION-NAME'
-  webAppName: 'REPLACE-WITH-APP-SERVICE-NAME'
+  azureSubscription: 'replab-azure'
+  webAppName: 'replab'
   pythonVersion: '3.14'
 
 steps:
