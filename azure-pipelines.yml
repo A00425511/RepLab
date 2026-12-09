@@ -1,0 +1,96 @@
+# Azure Pipelines — build RepLab and deploy to Azure App Service
+#
+# Put this file in the REPO ROOT as azure-pipelines.yml.
+#
+# What it does on every push to main:
+#   1. Builds the React frontend (Vite) -> dist/
+#   2. Copies dist/ into backend/frontend_dist/ (Django serves it)
+#   3. Installs Python deps from backend/requirements.txt
+#   4. Runs collectstatic (Django admin + WhiteNoise)
+#   5. Zips the backend/ folder and deploys it to App Service
+#
+# Before the first run (see azure-deployment-guide.md):
+#   - Create the App Service (Linux, Python) in the Azure portal.
+#   - Set the App Settings (env vars) listed in backend-changes-azure.md.
+#   - Set the startup command:  gunicorn --bind=0.0.0.0:8000 --timeout 600 config.wsgi
+#   - Create an Azure DevOps service connection to your subscription and
+#     put its name in azureSubscription below.
+#   - Put your App Service name in webAppName below.
+#   - Commit backend/requirements.txt (uv export) — the pipeline needs it.
+#
+# NOTE: migrations are NOT run by the pipeline. Run them against Supabase
+# from your laptop before/after deploying (guide, step 6).
+
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # TODO: fill these two in.
+  azureSubscription: 'REPLACE-WITH-SERVICE-CONNECTION-NAME'
+  webAppName: 'REPLACE-WITH-APP-SERVICE-NAME'
+  pythonVersion: '3.14'
+
+steps:
+  # ---- Frontend -------------------------------------------------------
+  - task: NodeTool@0
+    displayName: 'Use Node.js 22'
+    inputs:
+      versionSpec: '22.x'
+
+  - script: |
+      npm ci
+      npm run build
+    displayName: 'Build React frontend (Vite)'
+
+  - script: |
+      rm -rf backend/frontend_dist
+      cp -r dist backend/frontend_dist
+      ls backend/frontend_dist
+    displayName: 'Copy frontend build into backend/frontend_dist'
+
+  # ---- Backend --------------------------------------------------------
+  - task: UsePythonVersion@0
+    displayName: 'Use Python $(pythonVersion)'
+    inputs:
+      versionSpec: '$(pythonVersion)'
+
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r backend/requirements.txt
+    displayName: 'Install Python dependencies'
+
+  - script: |
+      cd backend
+      python manage.py collectstatic --noinput
+    displayName: 'Collect static files'
+    env:
+      # collectstatic doesn't touch the DB, but settings import must not
+      # blow up: sqlite default is fine here, DEBUG off like prod.
+      DEBUG: 'False'
+      SECRET_KEY: 'pipeline-collectstatic-only-not-a-real-secret'
+      ALLOWED_HOSTS: 'localhost'
+
+  # ---- Package + deploy ----------------------------------------------
+  - task: ArchiveFiles@2
+    displayName: 'Archive backend for deployment'
+    inputs:
+      rootFolderOrFile: '$(System.DefaultWorkingDirectory)/backend'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/backend.zip'
+      replaceExistingArchive: true
+
+  - task: AzureWebApp@1
+    displayName: 'Deploy to Azure App Service'
+    inputs:
+      azureSubscription: '$(azureSubscription)'
+      appType: 'webAppLinux'
+      appName: '$(webAppName)'
+      package: '$(Build.ArtifactStagingDirectory)/backend.zip'
+      runtimeStack: 'PYTHON|$(pythonVersion)'
+      startUpCommand: 'gunicorn --bind=0.0.0.0:8000 --timeout 600 config.wsgi'

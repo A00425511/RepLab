@@ -36,3 +36,7 @@ db.sqlite3
 .env
 .env.*
 !.env.example
+
+backend/frontend_dist/
+backend/staticfiles/
+dist/

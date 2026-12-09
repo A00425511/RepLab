@@ -17,7 +17,8 @@ Including another URLconf
 
 from django.contrib import admin
 from django.http import JsonResponse
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.generic import TemplateView
 
 from dj_rest_auth.views import LoginView, LogoutView
 from dj_rest_auth.registration.views import RegisterView
@@ -64,4 +65,8 @@ urlpatterns = [
         'api/auth/registration/',
         include('dj_rest_auth.registration.urls'),
     ),
+
+    # React SPA — everything that isn't /api/ or /admin/ serves the
+    # built frontend; React Router takes it from there.
+    re_path(r'^.*$', TemplateView.as_view(template_name='index.html')),
 ]
