@@ -3,8 +3,8 @@
 MCDA 5510 final project — a platform for coaches to deliver curated workout programs to athletes, who log their training and track personal records.
 
 ## Team
-- Adrien Grant (A00425511)
-- Johnson Egbichi
+- Adrien Grant (A00425511) - Project Manager
+- Johnson Egbichi (A00496326)
 - Mohammad Alalouh (A00454272)
 
 ## Tech stack
